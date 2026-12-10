@@ -32,9 +32,17 @@ Status values: Not started / Drafting / Needs review / Done
 Michael, these are already in the code. The experiments build on them.
 
 1. **Enrollment feature set is now 26 features, not 24.** `Curricular units 1st sem (credited)` and `(enrolled)` are fixed at registration (credited = credit recognized from earlier studies), so they move to enrollment. The after-semester-1 set stays at 30. Code: `KNOWN_AT_ENROLLMENT` in `train.py`, with a test in `test_pipeline.py`. **`outputs/` has not been regenerated yet:** rerun `train.py --timing both` in the project venv (scikit-learn 1.8.0 from `requirements-lock.txt`). The enrollment numbers in Table 2 and Section 5 will change.
-2. **Engineered features (exp4):** `sem1_zero_approved`, `sem1_pass_rate` = approved/enrolled, and `sem1_exam_success` = approved/evaluations, with a 0 denominator giving 0. They're implemented in `add_engineered()`. In this data, grade == 0 exactly when approved == 0, so the indicator on its own adds little for tree models.
+2. **Engineered features (exp4), revised after the Course 171 finding below:** `sem1_no_units_recorded` (enrolled == 0), `sem1_zero_approved` (approved == 0 **and** enrolled > 0), `sem1_pass_rate` = approved/enrolled, and `sem1_exam_success` = approved/evaluations. A rate with a 0 denominator is left as NaN and filled by the pipeline's median imputer, which is fitted on the training folds only. They're implemented in `add_engineered()`. **Whether the final models use them depends on the exp4 result.** State the decision in report §3.1, §4 and Table 2. If they're kept, the §3.2 ablation includes them as an `engineered` group.
 3. **3-class split (exp5):** the binary split is unchanged, and the 794 Enrolled students are split 80/20 on their own with seed 42. Train 3,539 (1,767 G / 1,137 D / 635 E), test 885 (442 / 284 / 159). Implemented in `load_three_class()`.
 4. **Dataset:** the 73 removed columns were empty spreadsheet columns, so no data was lost.
+5. **Course 171 missing data:** 180 students (all in Course 171, 180 of its 215) have 0 units enrolled and 0 evaluations in both semesters, so all their curricular fields are 0. Their outcomes are close to even (77 D / 75 G / 28 E), so this is missing data, not failure. They're a quarter of the 718 zero grades; without them, 92% of zero-grade students drop out (79% with them). We keep these students and flag them (decision 2). **Where it matters:** report §2.3 (new bullet), §3.1 (features), §6 (zero-grade item and TA feedback), §7.3 (exp6 **must** report this subgroup: expect false positives among its graduates).
+6. **Table 1 group "Enrollment" is renamed "Admission"** (report and the exp4 `FEATURE_GROUPS`), so it isn't confused with the enrollment *feature set* (26 features).
+7. **Progress-report feedback** (grader): *"focus on comparing the same model across both feature sets … consider tuning the classification threshold to improve dropout detection while keeping false positives reasonable … include the dataset, implementation code, and supporting results in your submission."* So **exp1 and exp3 are the top priorities**. exp3's docstring has a suggested threshold rule. The submission zip **must** include `outputs/` (results) as well as the code and data.
+
+## Open items for other owners (from the Dec 10 review)
+
+- **Vikash:** the Martínez paragraph contradicts itself (socioeconomic vs. no economic data) and is missing a word ("just the first ___"). Related Work should refer to §3, which now cites Goren, Rabelo, Vaarma and **Niemi (transfer credits)**, instead of repeating it. Update the OLD RESULTS in §5 (0.848, 0.934, 220/252) after the rerun. Settle the metrics so §6's TA-feedback sentence can match them.
+- **Michael:** the OLD RESULTS in Figure 1 (images and model names) and the Table 2 top block. Decide on the engineered features (decision 2). exp6 must cover the Course 171 subgroup.
 
 ## Experiments
 
@@ -51,14 +59,14 @@ The scripts are in [`Student_Risk_ML/experiments/`](../Student_Risk_ML/experimen
 
 | Exp | Owner | Status |
 |---|---|---|
-| 1 | Michael | Not started |
+| 1 | Michael | Not started (PRIORITY: feedback) |
 | 2 | Michael | Not started |
-| 3 | Michael | Not started |
-| 4 | Michael | Features defined; runs TODO |
+| 3 | Michael | Not started (PRIORITY: feedback) |
+| 4 | Michael | Features defined (revised for Course 171); runs TODO |
 | 5 | Michael | Split defined; models TODO |
 | 6 | Michael | Not started |
 
-**Suggested order:** 2 (tuning) → 1 and 3 (use the tuned models) → 4 and 5 (independent) → 6 last, on the final model's predictions.
+**Run order (feedback first):** rerun `train.py` → **exp1** → **exp3** (the two the grader asked for; untuned models are fine if time runs short) → exp4 (decides the engineered features) → exp2 → exp5 → exp6 last, on the final model's predictions.
 
 ## How the .tex is marked up
 
@@ -87,5 +95,6 @@ The compiled PDF is gitignored. Put new figures in `Final_Report/figures/` and i
 - [ ] Error Analysis has figures, statistics, examples and future fixes
 - [ ] Team Contributions has a specific sentence for every member
 - [ ] "Feedback and Plans" section removed (already done in the template)
+- [ ] Zip includes **supporting results** (`Student_Risk_ML/outputs/`, including `outputs/experiments/`), as the progress-report feedback asked
 - [ ] Zip: `final_report.pdf` + `Student_Risk_ML/` (code, `data/data.csv`, outputs) + `Final_Report/` sources
 - [ ] Zip uploaded to A2L

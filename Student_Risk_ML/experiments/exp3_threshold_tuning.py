@@ -7,8 +7,12 @@ precision-recall curves."
 Approach:
   1. Out-of-fold probabilities on TRAIN: cross_val_predict(model, X_train, y_train,
      cv=cv_folds(), method='predict_proba')[:, 1]
-  2. Pick a cutoff from those, e.g. the one that maximises F1, or the highest
-     cutoff that still gives dropout recall >= 0.90 (choose and justify one).
+  2. Pick a cutoff from those. PROGRESS-REPORT FEEDBACK asked us to "tune the
+     classification threshold to improve dropout detection while keeping false
+     positives reasonable". Recommended rule: the lowest cutoff whose OOF
+     precision stays >= the precision at 0.50 minus 0.05 (more recall, a
+     bounded rise in false alarms). Alternatively maximise F2. Choose one, state
+     it, and report the false-positive count at 0.50 vs. the tuned cutoff.
   3. Apply that fixed cutoff to the test set once. Compare with 0.50.
 
 Output: outputs/experiments/exp3_threshold_tuning/

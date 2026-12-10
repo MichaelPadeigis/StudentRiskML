@@ -4,6 +4,9 @@ Report sections: Implementation 4.2, Progress (item 5), Error Analysis 7.4
 Progress-report promise: "train the same algorithm on both feature sets to
 isolate the effect of first-semester data."
 
+PRIORITY: the progress-report feedback named this as the main thing to focus on
+("comparing the same model across both feature sets").
+
 Why: the progress report compared LR at enrollment with an SVM after
 semester 1, so the gain mixes up two changes (more data AND a different model).
 

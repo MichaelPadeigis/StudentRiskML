@@ -9,7 +9,11 @@ Steps:
   1. high_error_cases.csv: the most confident wrong predictions,
      error = |actual_dropout - dropout_probability|, top N per timing.
   2. errors_by_subgroup.csv: for each subgroup column, n, dropout rate, recall,
-     precision, FN rate, FP rate. Suggested columns: Course, age band
+     precision, FN rate, FP rate. MUST include the no-units-recorded group
+     (Curricular units 1st sem (enrolled) == 0; 180 students, all Course 171,
+     see report Section 2.3): its zeros are missing data, so the after-semester-1
+     model likely flags its graduates as dropouts (false positives).
+     Other suggested columns: Course, age band
      (<=20, 21-25, 26-30, >30), sem1 zero grade, Scholarship holder, Debtor,
      Tuition fees up to date, Gender.
   3. model_diff.csv: join enrollment and after_first_semester predictions on
