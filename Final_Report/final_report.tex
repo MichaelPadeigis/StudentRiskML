@@ -505,36 +505,77 @@ We kept class-weighted training throughout.
 % Supporting analysis: exp6_error_analysis.py
 % =====================================================================
 
-\todo{Opening paragraph: describe the method. Which model(s) are analysed, on which split, and the steps (confusion matrices, then the highest-error cases, then error rates by subgroup, then a comparison between models).}
+We compared the predictions of the enrollment logistic regression and the semester one SVM for the same 726 test students. At a cutoff of 0.50 we counted missed dropouts and graduates incorrectly flagged as dropouts. We also looked at the most confident wrong predictions and checked whether errors were more common in particular groups
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.49\columnwidth]{cm_enrollment.png}
-  \includegraphics[width=0.49\columnwidth]{cm_after_first_semester.png}
-  \caption{\label{fig:cm}
-    Test-set confusion matrices at enrollment (left, logistic regression) and after the first semester (right, SVM), cutoff 0.50. \todo{OLD RESULTS, NOT CURRENT: these images and model names are from the progress-report models. Replace them with the final models' matrices after the rerun (copy into \texttt{Final\_Report/figures/}).}
-  }
-\end{figure}
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}@{}}
+\hline
+\textbf{Model} & \textbf{Correct graduates} & \textbf{Graduates flagged} & \textbf{Dropouts missed} & \textbf{Dropouts detected} & \textbf{Dropout precision} & \textbf{Dropout recall} \\
+\hline
+Enrollment logistic regression & 350 & 92 & 68 & 216 & 70.1\% & 76.1\% \\
+Semester one SVM & 411 & 31 & 32 & 252 & 89.0\% & 88.7\% \\
+\hline
+\end{tabular}
+\end{table*}
 
-\subsection{Overall Error Profile}
+Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one and 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records the semester model's ROC-AUC dropped by 0.217. This shows how much the model relied on that feature to rank students by risk.
 
-\todo{Read Figure~\ref{fig:cm}: false negatives (missed dropouts) vs.\ false positives at each prediction time. Which kind of error dominates, and which matters more for the use case?}
+Lowering the cutoff at enrollment caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The drop after semester one exceeded the five percentage points allowed during validation. Catching more dropouts came with more follow up work for staff
 
-\subsection{High-Error Test Cases}
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\hline
+\textbf{Model} & \textbf{Actual outcome} & \textbf{Dropout score} & \textbf{What the record showed} \\
+\hline
+Enrollment & Dropout & 0.046 & Tuition was up to date and a scholarship was recorded \\
+Enrollment & Graduate & 0.969 & Course 9853, tuition up to date, no scholarship \\
+Semester one & Dropout & 0.004 & Passed all 6 units, with an average grade of 13.83 \\
+Semester one & Dropout & 0.032 & Passed all 8 units, with an average grade of 12.83 \\
+Semester one & Graduate & 0.961 & Course 171, with zero enrolled units and zero evaluations recorded \\
+\hline
+\end{tabular}
+\end{table*}
 
-\todo{Table of 5--8 test students with the most confident wrong predictions (e.g.\ graduate given $p \geq 0.9$, or dropout given $p \leq 0.1$). Show a few key features for each. What do they have in common? (exp6 writes \texttt{high\_error\_cases.csv}.)}
+All 180 students with zero enrolled units and zero evaluations in both semesters were in Course 171. This group included 77 dropouts, 75 graduates, and 28 students who were still enrolled. The mix of outcomes suggests that the zeros could reflect possible missing academic records. The semester model caught 13 of 14 dropouts and flagged 8 of 20 graduates. It incorrectly flagged 40.0\% of graduates in this group compared with 5.5\% of graduates with units recorded. The feature comparison looked at overall performance, so the effect of the added indicators on this group remains unknown.
 
-\subsection{Errors by Subgroup}
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}@{}}
+\hline
+\textbf{Subgroup} & \textbf{Enrollment misses / dropouts} & \textbf{Enrollment flags / graduates} & \textbf{Semester misses / dropouts} & \textbf{Semester flags / graduates} \\
+\hline
+Gender code 0 & 43/130 & 43/308 & 19/130 & 17/308 \\
+Gender code 1 & 25/154 & 49/134 & 13/154 & 14/134 \\
+Age 20 or younger & 37/113 & 52/309 & 19/113 & 17/309 \\
+Age 21 to 25 & 16/55 & 18/75 & 6/55 & 7/75 \\
+Age 26 to 30 & 5/40 & 5/14 & 1/40 & 0/14 \\
+Age over 30 & 10/76 & 17/44 & 6/76 & 7/44 \\
+Nationality code 1 & 65/276 & 92/432 & 31/276 & 29/432 \\
+Other nationality codes & 3/8 & 0/10 & 1/8 & 2/10 \\
+Marital status code 1 & 59/226 & 80/406 & 26/226 & 24/406 \\
+Marital status code 2 & 8/42 & 7/21 & 4/42 & 3/21 \\
+Other marital status codes & 1/16 & 5/15 & 2/16 & 4/15 \\
+\hline
+\end{tabular}
+\end{table*}
 
-\todo{Error rate / recall by Course, age band, zero-grade vs.\ non-zero, scholarship, debtor, tuition up to date (exp6 writes \texttt{errors\_by\_subgroup.csv}). Where is the model good, and where is it bad? Connect to Goren et al.'s field-of-study finding. MUST include the Course~171 no-units-recorded students (Section~\ref{sec:dataset}): their zeros are missing data, so expect false positives among their graduates. Say whether the no-units flag (Section~\ref{sec:engineered}) fixed this. ALSO REQUIRED: error rates by Gender, age band, nationality and marital status, because the Introduction says any real use must check that errors are not concentrated in particular groups. Report what you find, even if a gap exists.}
+At enrollment, the model missed 33.1\% of dropouts in gender category 0 and 16.2\% in category 1. After semester one these rates fell to 14.6\% and 8.4\%. The semester model also missed a larger share of dropouts aged 20 or younger than those over 30. Several nationality and marital status groups were small so a single error could change their rates by a lot.
 
-\subsection{Model Comparison}
+In the three class task, the enrollment model correctly identified 80 of 159 Enrolled students. The semester model identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated. Dates and longer follow up we could possibly estimate the chance of dropping out within a set period while accounting for students whose outcomes were still not known.
 
-\todo{How do the errors of the enrollment and first-semester models differ? Which students are caught only once semester-1 data arrives? Which are still missed? If the 3-class model is run: where does Enrolled get confused?}
+For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when the semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps are consistent and confirm that each input is available at prediction time, and choose a cutoff that fits the number of students staff can contact.
 
-\subsection{Future Fixes}
-
-\todo{For each error pattern above, one concrete fix we would try next (e.g.\ per-course models or interaction features, calibrated thresholds per subgroup, a mid-semester time point, more data for small courses).}
 
 % \section*{Limitations}
 % \todo{Optional: single institution, cohort effects, fairness of demographic features, observational target.}
