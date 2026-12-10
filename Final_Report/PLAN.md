@@ -42,8 +42,8 @@ Michael, these are already in the code. The experiments build on them.
 
 ## Open items for other owners (from the Dec 10 review)
 
-- **Vikash:** the Martínez paragraph contradicts itself (socioeconomic vs. no economic data) and is missing a word ("just the first ___"). Related Work should refer to §3, which now cites Goren, Rabelo, Vaarma and **Niemi (transfer credits)**, instead of repeating it. Update the OLD RESULTS in §5 (0.848, 0.934, 220/252) after the rerun. Settle the metrics so §6's TA-feedback sentence can match them.
-- **Michael:** exp1 now runs **three** feature sets (decision 8); report the 24-vs-26 gap in §4.2. The OLD RESULTS in Figure 1 (images and model names) and the Table 2 top block. Decide on the engineered features (decision 2). exp6 must cover the Course 171 subgroup.
+- **Vikash:** Jack added an "intended use" paragraph to §1.1 (support, not admissions; demographic inputs are not grounds for treating anyone differently). Keep it when expanding the intro. Also: the Martínez paragraph contradicts itself (socioeconomic vs. no economic data) and is missing a word ("just the first ___"). Related Work should refer to §3, which now cites Goren, Rabelo, Vaarma and **Niemi (transfer credits)**, instead of repeating it. Update the OLD RESULTS in §5 (0.848, 0.934, 220/252) after the rerun. Settle the metrics so §6's TA-feedback sentence can match them.
+- **Michael:** exp1 now runs **three** feature sets (decision 8); report the 24-vs-26 gap in §4.2. The OLD RESULTS in Figure 1 (images and model names) and the Table 2 top block. Decide on the engineered features (decision 2). exp6 must cover the Course 171 subgroup **and** error rates by Gender, age band, nationality and marital status (the §1.1 intended-use paragraph depends on this check).
 
 ## Experiments
 

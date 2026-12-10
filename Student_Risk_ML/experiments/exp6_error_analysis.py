@@ -13,9 +13,12 @@ Steps:
      (Curricular units 1st sem (enrolled) == 0; 180 students, all Course 171,
      see report Section 2.3): its zeros are missing data, so the after-semester-1
      model likely flags its graduates as dropouts (false positives).
-     Other suggested columns: Course, age band
-     (<=20, 21-25, 26-30, >30), sem1 zero grade, Scholarship holder, Debtor,
-     Tuition fees up to date, Gender.
+     ALSO REQUIRED: Gender, age band, Nacionality, Marital status. The report's
+     Introduction says real use must check that errors are not concentrated
+     in particular groups, so report these even if they show a gap.
+     Age bands: <=20, 21-25, 26-30, >30.
+     Other suggested columns: Course, sem1 zero grade, Scholarship holder,
+     Debtor, Tuition fees up to date.
   3. model_diff.csv: join enrollment and after_first_semester predictions on
      the test students (same split, so align by row order or index) and
      categorise them: caught by both, only caught after sem 1, missed by both, etc.

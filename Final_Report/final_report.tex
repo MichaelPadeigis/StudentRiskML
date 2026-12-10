@@ -61,6 +61,14 @@
 
 With the rising prevalence of AI use in education, there has been a cause for concern with regards to the negative impacts it has on students. Recent reporting has raised the concern that by cognitively offloading their thinking and outsourcing their work, students may erode their mental abilities, with significant reductions in brain activity \citep{hogenboom2026}. However, this is not the only way machine learning has to be used in education. By using student information available at enrollment and after the first semester to predict dropout versus graduation, machine learning can help identify students who may benefit from academic support.
 
+% ADDED (final, Dec 10, Jack): intended use and limits.
+Our goal is to flag students who may need extra support early enough to offer it.
+The model is not meant for admissions decisions, and it should not be used to limit a student's access to programs, funding or services.
+Some of its inputs are demographic, such as age, gender, nationality and marital status.
+These describe the population the model learned from, not reasons to treat any student differently.
+Any real use would need to confirm that the model's errors are not concentrated in particular groups (Section~\ref{sec:error}), and a person, not the model, should make each decision about a student.
+\todo{(Vikash) Jack added the paragraph above on intended use. Keep it when expanding the introduction.}
+
 \todo{Expand the problem statement: state the task precisely (binary Dropout vs Graduate at two time points, plus the 3-class variant if it is run), why early prediction matters (time to intervene), and a one-paragraph preview of what this report contributes and finds.}
 
 \todo{References check. \texttt{hogenboom2026} is an online article, not a published study. We currently cite 6 published studies (vaarma2024, martinez2024, goren2024, niemi2012, rabelo2025, realinho2022data) and 8 sources in total, which meets the minimum. Consider adding 1--2 more, ideally prior work that reports results on this exact UCI dataset, so it can serve as a comparison point in Implementation.}
@@ -93,20 +101,23 @@ The research paper ``A model for predicting dropout of higher education students
 % RUBRIC (5%): dataset properties and preprocessing. If the dataset changed
 % since the progress report, describe the change in its own subsection.
 % ---------------------------------------------------------------------
-% COPIED FROM PROGRESS REPORT: Section 3 "Dataset". Source and Properties
-% unchanged. EDITED (final): Table 1 group "Enrollment" renamed "Admission";
-% Notable Characteristics: zero-grade bullet revised + new Course 171 bullet;
-% Preprocessing: empty-column wording, Enrolled exclusion scoped to binary.
-% NEW: 2.5 "Changes Since the Progress Report".
+% BASED ON PROGRESS REPORT: Section 3 "Dataset". REWRITTEN (final, Dec 10)
+% in Jack's progress-report style. Properties unchanged. Source: wording
+% fixed after the citation check ("donated" and "integer-encoded" were not
+% in the sources). Table 1 group "Enrollment" renamed "Admission". Notable
+% Characteristics: zero-grade bullet revised + new Course 171 bullet.
+% Preprocessing: empty columns, Enrolled exclusion scoped to binary, Course
+% 171 kept. NEW: 2.5 "Changes Since the Progress Report".
 % =====================================================================
-\copynote{Progress Report \S3 Dataset. Source and Properties unchanged; Table~\ref{tab:feature-groups}, Notable Characteristics and Preprocessing edited; \S2.5 new.}
+\copynote{Progress Report \S3 Dataset. Properties unchanged; Source, Table~\ref{tab:feature-groups}, Notable Characteristics and Preprocessing edited; \S2.5 new.}
 
 \subsection{Source}
 
-We use the ``Predict Students' Dropout and Academic Success'' dataset from the UCI Machine Learning Repository \citep{realinho2021uci}, which was donated by the Instituto Polit\'{e}cnico de Portalegre in Portugal \citep{realinho2022data}.
+We use the ``Predict Students' Dropout and Academic Success'' dataset from the UCI Machine Learning Repository \citep{realinho2021uci}.
+It was created by the Instituto Polit\'{e}cnico de Portalegre in Portugal \citep{realinho2022data}.
 It covers undergraduates in 17 degree programs.
-The records were compiled from the institution's academic and admissions databases and combined with national macroeconomic indicators.
-The donors had already cleaned the data and integer-encoded the categorical fields, so we did not need to annotate anything.
+The records come from the institution's academic and admissions systems, combined with Portuguese macroeconomic indicators.
+The authors had already cleaned the data, so we did not need to annotate anything.
 
 \subsection{Properties}
 
@@ -149,13 +160,15 @@ Following our TA's suggestion to look closely at anomalies, we examined each fea
 
 \begin{itemize}
   \item \textbf{Zero grades:} 718 students have a first-semester grade of 0, and 870 have a second-semester grade of 0.
-    All students with a zero semester grade also had zero approved units, although some had recorded evaluations.
-    Among students with a zero first semester grade, approximately 79\% are classified as Dropout, so the feature is highly predictive, but its zero value means something different from the rest of the grade scale.
-    Excluding the Course~171 students described next, the share rises to 92\% (493 of 538).
-  \item \textbf{Missing curricular data in Course 171:} 180 students, all in Course~171 (180 of its 215 students), have zero units enrolled and zero evaluations in both semesters, so every one of their curricular fields is 0.
-    Their outcomes are close to even (77 Dropout, 75 Graduate, 28 Enrolled), which a real record of failing every course would not produce.
-    We therefore treat these zeros as missing data rather than failure.
-    They account for a quarter of the 718 first-semester zero grades.
+    A grade of 0 always comes with zero approved units, even when the student sat evaluations.
+    So a 0 means nothing was passed, not a very low mark.
+    About 79\% of students with a zero first-semester grade dropped out.
+    Leaving out the Course~171 students below, that rises to 92\% (493 of 538).
+  \item \textbf{Missing data in one program:} 180 students in Animation and Multimedia Design (course code 171) have no enrolled units and no evaluations in either semester.
+    That is 180 of the program's 215 students, and every one of their academic fields is 0.
+    Their outcomes are split almost evenly: 77 Dropout, 75 Graduate and 28 Enrolled.
+    Students who failed every course would not graduate at that rate, so we treat these zeros as missing data, not failure.
+    They make up a quarter of the 718 first-semester zero grades.
   \item \textbf{Skewed categoricals:} 97.5\% of students share the same nationality, and 89\% are single.
     Only 51 students have educational special needs.
     Several coded features also have many values (father's occupation has 46 codes, mother's qualification has 29), and many of those codes are rare.
@@ -168,15 +181,18 @@ Following our TA's suggestion to look closely at anomalies, we examined each fea
 \subsection{Preprocessing}
 
 The raw CSV needed some cleanup before use.
-% EDITED (final): clarified that the 73 removed columns were empty.
-When opened in a spreadsheet, the export spanned 110 columns, but only the first 37 (36 features and the target) contained any values.
-We removed the 73 empty trailing columns, so no data was lost.
+Opened in a spreadsheet, it showed 110 columns, but only the first 37 (36 features and the target) had any values.
+We removed the 73 empty columns, so no data was lost.
 We also stripped a UTF-8 byte-order mark from the first header and removed a stray tab character from the ``Daytime/evening attendance'' column name.
-For the main binary task we excluded the 794 Enrolled students because their final outcomes were unknown; the three-class experiment adds them back (Section~\ref{sec:data-changes}). This left 3,630 students, with Dropout\,=\,1 and Graduate\,=\,0.
+For the main binary task, we excluded the 794 Enrolled students because their final outcomes were unknown.
+This left 3,630 students, with Dropout\,=\,1 and Graduate\,=\,0.
+The three-class experiment adds the Enrolled students back (Section~\ref{sec:data-changes}).
 
 We kept the zero-grade students and the older students.
-Both are real records rather than errors, and the zero-grade group carries a strong dropout signal.
-No additional rows were removed.
+Both are real records, and the zero-grade group carries a strong dropout signal.
+We also kept the Course~171 students.
+Their background and admission features are still valid, and we flag their missing academic data instead of dropping them (Section~\ref{sec:engineered}).
+No rows were removed.
 We split the data 80/20 into training and test sets, stratified by class.
 Any scaling or encoding was fit on the training set only, to avoid leaking test data.
 Section~\ref{sec:features} describes how the categorical and numeric features are represented, and Section~\ref{sec:evaluation} describes the evaluation protocol.
@@ -186,69 +202,94 @@ The data file (\texttt{data.csv}, about 0.8\,MB) is included in our submission.
 \subsection{Changes Since the Progress Report}\label{sec:data-changes}
 
 % NEW (final). Decisions made 2026-12-10; see Final_Report/PLAN.md "Decisions".
-The binary dataset (3,630 students) and its train/test split are unchanged from the progress report.
-We made three additions, and a closer look at the zero grades revealed the Course~171 missing-data issue described above.
+The binary dataset (3,630 students) and its train/test split are the same as in the progress report.
+We made three changes on top of it.
 
-\textbf{Three-class dataset.}
-To measure what excluding unresolved students costs, we also built a three-class version that keeps the 794 Enrolled students.
-Rather than drawing a new split, we kept every binary student in the same partition and split the Enrolled students 80/20 on their own with the same random seed.
-The three-class test set is therefore the binary test set plus 159 Enrolled students, so the two setups can be compared student by student.
-The resulting sizes are given in Table~\ref{tab:splits}.
+\textbf{Three-class version.}
+To see what leaving out the Enrolled students costs, we also built a version that keeps all 794 of them.
+We did not draw a new split.
+Every binary student stays in the same partition, and the Enrolled students are split 80/20 on their own with the same random seed.
+The three-class test set is the binary test set plus 159 Enrolled students, so the two setups can be compared student by student.
+Table~\ref{tab:splits} gives the sizes.
 
-\textbf{Prediction-time assignment.}
-We revisited which first-semester fields are actually known at enrollment.
-Units credited and units enrolled are fixed when a student registers, so we moved them into the enrollment feature set (Section~\ref{sec:features}).
-Because the dataset documentation groups them with end-of-semester data, we also report the enrollment model without them.
+\textbf{Feature timing.}
+We looked again at which first-semester fields are known at enrollment.
+Units credited and units enrolled are set when a student registers, so we moved them into the enrollment feature set (Section~\ref{sec:features}).
+The dataset documentation lists them with end-of-semester data, so we also report the enrollment model without them.
 
 \textbf{Derived features.}
-We added four features computed from first-semester records, including a flag for the Course~171 students with no recorded units, described in Section~\ref{sec:features}.
-We kept the Course~171 students rather than dropping them, since their admission and background features are still valid.
+We added four features computed from first-semester records, including a flag for the Course~171 students (Section~\ref{sec:engineered}).
 
-No rows of the binary dataset were added, removed or relabelled; the only new rows are the Enrolled students in the three-class version.
+No rows in the binary dataset were added, removed or relabelled.
+The only new rows are the Enrolled students in the three-class version.
 
 % =====================================================================
 \section{Features and Inputs}\label{sec:features}
 % RUBRIC (5%): model inputs, feature engineering and why, feature
 % selection/augmentation, and how features were VARIED across experiments.
 % ---------------------------------------------------------------------
-% BASED ON PROGRESS REPORT: Section 4 "Features". Paragraphs 1-2 REWRITTEN
-% (feature counts changed 24 -> 26 for enrollment); paragraph 3 kept with
-% one added sentence. NEW: 3.1 engineered features (4, incl. Course 171
-% flag), 3.2 ablation design.
+% BASED ON PROGRESS REPORT: Section 4 "Features". REWRITTEN (final, Dec 10)
+% in Jack's progress-report style: feature counts changed 24 -> 26 for
+% enrollment, with the 24 vs 26 test. Paragraph 3 (encoding) kept from the
+% progress report, last sentence added. NEW: 3.1 engineered features (4,
+% incl. the Course 171 flag), 3.2 ablation design.
 % =====================================================================
-\copynote{Progress Report \S4 Features, paragraph 3 kept; paragraphs 1--2 rewritten for the new enrollment feature set.}
+\copynote{Progress Report \S4 Features, paragraph 3 kept; the rest rewritten for the new enrollment feature set.}
 
-We compare dropout prediction at two points in time, which mirrors the trade-off \citet{goren2024} describe between prediction accuracy and time left to intervene.
-The \textbf{enrollment} feature set contains everything known when a student registers: the 24 demographic, socioeconomic, admission and macroeconomic features from the progress report, plus the number of first-semester units credited and enrolled, for 26 features.
-In the progress report these two fields were grouped with first-semester results, but neither depends on how the semester goes.
-Units enrolled is the student's own registration (it is 0 for the Course~171 students, where it reflects missing data; Section~\ref{sec:dataset}).
-Units credited records credit recognized from earlier studies: the 577 students (13\%) with credited units are concentrated in the change-of-course, transfer, other-degree-holder and over-23 admission routes, against only 3\% of first-phase general applicants, and 87\% of students with credited units in the first semester also have them in the second.
-This is the same kind of transfer credit that \citet{niemi2012} found raised dropout risk, so it is a useful early signal as well as an available one.
-This assignment is our own interpretation: the dataset's documentation lists both fields under academic data at the end of the first semester \citep{realinho2022data}.
-We therefore test the choice directly, comparing the enrollment model with and without the two fields (24 vs.\ 26 features) in Section~\ref{sec:controlled}.
+We predict dropout at two points in time.
+An earlier prediction leaves more time to help a student, but a later one is more accurate.
+This is the trade-off that \citet{goren2024} describe.
 
-The \textbf{after first semester} feature set adds the four first-semester outcomes: units evaluated, units approved, units without evaluations and the semester grade, giving 30 features.
-Second-semester fields are excluded from both sets, because they are not available at either prediction point.
+The \textbf{enrollment} feature set has 26 features.
+It holds the 24 demographic, socioeconomic, admission and macroeconomic features from the progress report, plus the number of first-semester units credited and enrolled.
+In the progress report we grouped these two fields with first-semester results, but neither depends on how the semester goes.
+Units enrolled is what the student signs up for.
+(It is 0 for the Course~171 students, where the data is missing; see Section~\ref{sec:dataset}.)
+Units credited is credit recognized from earlier studies.
+The 577 students (13\%) with credited units mostly came in through change-of-course, transfer, other-degree and over-23 admission.
+Only 3\% of first-phase general applicants have any.
+Also, 87\% of students with credited units in the first semester still have them in the second.
+\citet{niemi2012} found that transfer credit raised dropout risk, so this field is a useful early signal, not just an available one.
+This is our reading of the data, though.
+The dataset documentation lists both fields with end-of-semester academic data \citep{realinho2022data}.
+So we test it, comparing the enrollment model with and without the two fields (24 vs.\ 26 features) in Section~\ref{sec:controlled}.
 
-Categorical features were represented using one hot encoding, while numerical features were standardized. These transformations were fitted within the training folds during cross validation. Feature selection was based on the intended prediction stage. We did not use automatic feature selection or data augmentation; instead we varied the inputs through the group ablations in Section~\ref{sec:ablations}.
+The \textbf{after first semester} feature set adds four first-semester outcomes: units evaluated, units approved, units without evaluations and the semester grade.
+That gives 30 features.
+Neither set uses second-semester fields, because they are not available at either prediction point.
+
+Categorical features were represented using one hot encoding, while numerical features were standardized. These transformations were fitted within the training folds during cross validation. Feature selection was based on the intended prediction stage. We did not use automatic feature selection or data augmentation.
+Instead, we varied the inputs through the group ablations in Section~\ref{sec:ablations}.
 
 \subsection{Engineered Features}\label{sec:engineered}
 
-Section~\ref{sec:dataset} showed that a first-semester grade of 0 does not behave like the rest of the 0--20 scale.
-In this dataset the grade is 0 exactly when no units were approved, but that covers two different situations: students who took courses and passed none, and the Course~171 students whose curricular data is missing.
-A linear model or an RBF kernel treats every 0 as an extreme point on a continuous scale, which both distorts the fit for the other students and mislabels the missing records as failures.
-The indicators below do not add new information, since a tree can already split at 0; what they change is how linear and kernel models see the zeros.
-We therefore add four features to the after-first-semester set:
+Section~\ref{sec:dataset} showed that a first-semester grade of 0 is not like the rest of the 0--20 scale.
+It always means no units were approved, but that happens for two reasons.
+Some students took courses and passed none.
+The Course~171 students have no academic data at all.
+A linear model or an RBF kernel reads every 0 as an extremely low grade.
+That distorts the fit for everyone else and makes the missing records look like failures.
+A tree can already split at 0, so the features below add no new information for it.
+What they change is how linear and kernel models see the zeros.
+We add four features to the after-first-semester set:
 
 \begin{itemize}
-  \item \textbf{No-units-recorded flag:} 1 if no first-semester units were enrolled (the 180 Course~171 students). This lets the model tell missing data apart from failure.
-  \item \textbf{Zero-approved indicator:} 1 if the student enrolled in units but passed none (538 students). This separates genuine failure from the grade scale, as planned in the progress report.
-  \item \textbf{Pass rate:} units approved divided by units enrolled. Raw counts depend on how heavy a student's program is; the rate measures progress relative to what the student attempted, in the spirit of the completed-course percentage that \citet{rabelo2025} found predictive.
-  \item \textbf{Exam success rate:} units approved divided by units evaluated. It separates students who sat exams and failed from students who did not sit them, echoing the failed-course counts that \citet{vaarma2024} found most important early in a degree.
+  \item \textbf{No-units flag:} 1 if the student enrolled in no first-semester units (the 180 Course~171 students).
+    It lets the model tell missing data apart from failure.
+  \item \textbf{Zero-approved flag:} 1 if the student enrolled in units but passed none (538 students).
+    This is the indicator we planned in the progress report.
+  \item \textbf{Pass rate:} units approved divided by units enrolled.
+    Raw counts depend on how heavy a program is, so the rate measures progress against what the student attempted.
+    It is close to the completed-course percentage that \citet{rabelo2025} found predictive.
+  \item \textbf{Exam success rate:} units approved divided by units evaluated.
+    It separates students who sat exams and failed from students who never sat them.
+    Failed courses were the most important early feature for \citet{vaarma2024}.
 \end{itemize}
 
-The two rates are undefined when the denominator is 0 (the 180 no-units students for the pass rate, plus 169 students who enrolled but sat no exams for the exam success rate).
-We leave them missing and let the pipeline's median imputer fill them, fitted on the training folds only; the two flags tell the model why the value is missing.
+The pass rate is undefined for the 180 no-units students.
+The exam success rate is also undefined for 169 more students who enrolled but sat no exams.
+We leave these values missing and let the pipeline's median imputer fill them, fitted on the training folds only.
+The two flags tell the model why a value is missing.
 
 \todo{Results (exp4, Part A): CV and test ROC-AUC / F1 with and without these four features, same model. Say which models gained (expected: logistic regression and SVM more than the tree models, since trees can already split at 0).}
 
@@ -256,10 +297,13 @@ We leave them missing and let the pipeline's median imputer fill them, fitted on
 
 \subsection{Feature Ablations}\label{sec:ablations}
 
-To see which inputs drive performance, we vary the after-first-semester feature set one group at a time, using the five groups in Table~\ref{tab:feature-groups} (the academic group here is the first-semester fields only), plus the engineered features as a sixth group if exp4 keeps them.
-In a leave-one-group-out run we remove a single group, retrain the same model with the same cross-validation folds, and record the drop in mean validation ROC-AUC; a large drop means the group carries information the others cannot replace.
-We also train each group on its own, to see how much each one achieves alone.
-The comparison between the enrollment and after-first-semester sets (Section~\ref{sec:implementation}) is the coarsest version of the same experiment.
+To see which inputs matter most, we change the after-first-semester set one group at a time.
+We use the five groups in Table~\ref{tab:feature-groups}, where the academic group means first-semester fields only.
+If the engineered features are kept (Section~\ref{sec:engineered}), they form a sixth group.
+In each run we remove one group, retrain the same model on the same folds, and record the drop in mean validation ROC-AUC.
+A big drop means the group carries information the others cannot replace.
+We also train each group on its own to see how far it gets alone.
+The comparison between the enrollment and after-first-semester sets (Section~\ref{sec:controlled}) is the same idea at a coarser level.
 
 \todo{Results (exp4, Part B): table of groups vs.\ CV ROC-AUC when removed / used alone. Expected from related work: academic group dominates; macroeconomic group near zero, since it acts only as a cohort marker (Section~\ref{sec:dataset}).}
 
@@ -374,45 +418,52 @@ The baseline classified all 442 graduates correctly and missed all 284 dropout c
 % RUBRIC (10%): reflect on the progress-report plan. Did we follow
 % through? Did the plan change? Why?
 % ---------------------------------------------------------------------
-% NEW SECTION. The five items below are the plan from Progress Report
-% Section 7 "Feedback and Plans" (that section is removed in the final).
+% NEW SECTION. REWRITTEN (Dec 10) in Jack's progress-report style. The five
+% items below are the plan from Progress Report Section 7 "Feedback and
+% Plans" (that section is removed in the final), reordered so the two the
+% grader prioritized come first.
 % =====================================================================
 
-In the progress report we committed to five follow-up items. We discuss each in turn.
-
-\todo{For each item: was it done? What did we find? Did the plan change, and why? One short paragraph each.}
+In the progress report we planned five follow-up steps.
+This section goes through what happened to each one.
 
 \textbf{Feedback on the progress report.}
-The feedback asked us to focus mainly on comparing the same model across both feature sets, to isolate the effect of first-semester data, and to tune the classification threshold so that more dropouts are caught while false positives stay reasonable.
-It also asked us to submit the dataset, implementation code and supporting results, which we include.
-We therefore treated the controlled comparison and the threshold tuning as our top priorities among the five items below.
+The feedback asked us to focus on two things.
+The first was comparing the same model across both feature sets, to isolate what first-semester data adds.
+The second was tuning the classification threshold to catch more dropouts while keeping false positives reasonable.
+It also asked us to include the dataset, code and supporting results, which we have done.
+We made these two items our top priorities.
 
 \begin{itemize}
   \item \textbf{Controlled comparison (same algorithm, both feature sets):} \todo{status and outcome, exp1. Top priority per feedback.}
   \item \textbf{Decision cutoff tuning and precision--recall curves:} \todo{status and outcome, exp3. Top priority per feedback; report the false-positive trade-off.}
-  \item \textbf{Enrolled class (three-class setup):} We followed through.
-    Instead of drawing a fresh split, we added the Enrolled students to the existing binary split (Section~\ref{sec:data-changes}).
-    Both test sets therefore contain the same 726 resolved students, and the three-class test set adds 159 Enrolled students.
+  \item \textbf{Enrolled class (three-class setup):} Completed.
+    We did not draw a new split.
+    Instead, we added the Enrolled students to the existing binary split (Section~\ref{sec:data-changes}).
+    Both test sets contain the same 726 resolved students, and the three-class test set adds 159 Enrolled students.
     \todo{outcome, exp5: macro-F1, per-class recall, what the exclusion cost.}
   \item \textbf{Hyperparameter tuning with cross-validation:} \todo{status and outcome, exp2.}
-  \item \textbf{Zero-grade indicator:} We followed through and extended the plan.
-    While checking the zero grades we found two things.
-    First, a grade of 0 occurs exactly when no units were approved, so an indicator adds no new information; what it changes is how linear and kernel models see the zeros.
-    Second, a quarter of the zero grades belong to Course~171 students with no recorded units at all, which is missing data rather than failure (Section~\ref{sec:dataset}).
-    We therefore built four features instead of one: a no-units flag, the zero-approved indicator restricted to students who enrolled in units, and two rate features (Section~\ref{sec:engineered}).
+  \item \textbf{Zero-grade indicator:} Completed, and extended.
+    Checking the zero grades turned up two things.
+    A grade of 0 always means no units were approved, so an indicator adds no new information.
+    It only changes how linear and kernel models see the zeros.
+    Also, a quarter of the zero grades belong to Course~171 students with no recorded units, which is missing data, not failure (Section~\ref{sec:dataset}).
+    So we built four features instead of one: a no-units flag, a zero-approved flag for students who enrolled in units, and two rates (Section~\ref{sec:engineered}).
     \todo{outcome, exp4 Part A.}
 \end{itemize}
 
 \textbf{Changes not in the plan.}
-Reviewing when each feature becomes available, we found that two first-semester fields, units credited and units enrolled, are fixed at registration.
-We moved them into the enrollment feature set (24 to 26 features), which makes the enrollment model a more faithful early prediction.
-Because the dataset documentation groups these fields with end-of-semester data, we did not simply assume we were right: we kept the 24-feature set as a comparison and measured the difference (Section~\ref{sec:controlled}).
+While checking when each feature becomes available, we found that units credited and units enrolled are set at registration.
+We moved them into the enrollment set (24 to 26 features), so the enrollment model better matches what is known at that point.
+The dataset documentation groups these fields with end-of-semester data, so we did not just assume we were right.
+We kept the 24-feature set and measured the difference (Section~\ref{sec:controlled}).
 \todo{Result: the 24 vs.\ 26 gap from exp1, and what it means for the choice.}
-To see which inputs matter most, we also added leave-one-group-out feature ablations (Section~\ref{sec:ablations}) and a subgroup error analysis (Section~\ref{sec:error}).
+We also added group ablations (Section~\ref{sec:ablations}) and an error breakdown by subgroup (Section~\ref{sec:error}) to see which inputs and which students drive the results.
 
 \textbf{TA feedback.}
-Our TA, Yasmin, advised us to examine anomalies in the data and to weight classes so that the less frequent outcome counts for more.
-The anomaly review led directly to the Course~171 finding, the zero-grade features and the feature-timing correction above, and class-weighted training has been kept throughout.
+Our TA, Yasmin, suggested looking closely at anomalies in the data and weighting the classes so the less frequent outcome counts more.
+The anomaly review led to the Course~171 finding, the zero-grade features and the feature-timing change.
+We kept class-weighted training throughout.
 \todo{Finish this sentence once Vikash settles the metrics in Section~\ref{sec:evaluation}: name the main metrics and say whether any were added since the progress report (e.g.\ PR-AUC, macro-F1 for three-class). Must match Section~\ref{sec:evaluation}.}
 
 \todo{Anything planned but dropped, with the reason (fill in once all experiments are run).}
@@ -449,7 +500,7 @@ The anomaly review led directly to the Course~171 finding, the zero-grade featur
 
 \subsection{Errors by Subgroup}
 
-\todo{Error rate / recall by Course, age band, zero-grade vs.\ non-zero, scholarship, debtor, tuition up to date (exp6 writes \texttt{errors\_by\_subgroup.csv}). Where is the model good, and where is it bad? Connect to Goren et al.'s field-of-study finding. MUST include the Course~171 no-units-recorded students (Section~\ref{sec:dataset}): their zeros are missing data, so expect false positives among their graduates. Say whether the no-units flag (Section~\ref{sec:engineered}) fixed this.}
+\todo{Error rate / recall by Course, age band, zero-grade vs.\ non-zero, scholarship, debtor, tuition up to date (exp6 writes \texttt{errors\_by\_subgroup.csv}). Where is the model good, and where is it bad? Connect to Goren et al.'s field-of-study finding. MUST include the Course~171 no-units-recorded students (Section~\ref{sec:dataset}): their zeros are missing data, so expect false positives among their graduates. Say whether the no-units flag (Section~\ref{sec:engineered}) fixed this. ALSO REQUIRED: error rates by Gender, age band, nationality and marital status, because the Introduction says any real use must check that errors are not concentrated in particular groups. Report what you find, even if a gap exists.}
 
 \subsection{Model Comparison}
 
