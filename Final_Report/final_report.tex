@@ -155,7 +155,10 @@ Following our TA's suggestion to look closely at anomalies, we examined each fea
 \subsection{Preprocessing}
 
 The raw CSV needed some cleanup before use.
-We removed 73 empty trailing columns left over from the export, stripped a UTF-8 byte-order mark from the first header, and removed a stray tab character from the ``Daytime/evening attendance'' column name.
+% EDITED (final): clarified that the 73 removed columns were empty.
+When opened in a spreadsheet, the export spanned 110 columns, but only the first 37 (36 features and the target) contained any values.
+We removed the 73 empty trailing columns, so no data was lost.
+We also stripped a UTF-8 byte-order mark from the first header and removed a stray tab character from the ``Daytime/evening attendance'' column name; our loading code repeats both steps, so the pipeline also works on the original download.
 We excluded the 794 Enrolled students because their final outcomes were unknown. This left 3,630 students, with Dropout\,=\,1 and Graduate\,=\,0.
 
 We kept the zero-grade students and the older students.
@@ -169,31 +172,71 @@ The data file (\texttt{data.csv}, about 0.8\,MB) is included in our submission.
 
 \subsection{Changes Since the Progress Report}
 
-\todo{Describe any data changes since the progress report. Likely candidates: (1) the three-class experiment (exp5) keeps the 794 Enrolled students, so give its class counts and split here; (2) the derived zero-approved-units indicator (exp4). If the binary dataset itself is unchanged, say so in one sentence.}
+% NEW (final). Decisions made 2026-12-10; see Final_Report/PLAN.md "Decisions".
+The binary dataset (3,630 students) and its train/test split are unchanged from the progress report.
+We made three additions.
+
+\textbf{Three-class dataset.}
+To measure what excluding unresolved students costs, we also built a three-class version that keeps the 794 Enrolled students.
+Rather than drawing a new split, we kept every binary student in the same partition and split the Enrolled students 80/20 on their own with the same random seed.
+The three-class test set is therefore the binary test set plus 159 Enrolled students, so the two setups can be compared student by student.
+The resulting sizes are given in Table~\ref{tab:splits}.
+
+\textbf{Prediction-time assignment.}
+We revisited which first-semester fields are actually known at enrollment.
+Units credited and units enrolled are fixed when a student registers, so we moved them into the enrollment feature set (Section~\ref{sec:features}).
+
+\textbf{Derived features.}
+We added three features computed from first-semester results, described in Section~\ref{sec:features}.
+No rows were added, removed or relabelled.
 
 % =====================================================================
 \section{Features and Inputs}\label{sec:features}
 % RUBRIC (5%): model inputs, feature engineering and why, feature
 % selection/augmentation, and how features were VARIED across experiments.
 % ---------------------------------------------------------------------
-% COPIED FROM PROGRESS REPORT: Section 4 "Features" (3 paragraphs), unchanged.
-% NEW: engineered features and the ablation design.
+% BASED ON PROGRESS REPORT: Section 4 "Features". Paragraphs 1-2 REWRITTEN
+% (feature counts changed 24 -> 26 for enrollment); paragraph 3 kept with
+% one added sentence. NEW: 3.1 engineered features, 3.2 ablation design.
 % =====================================================================
-\copynote{Progress Report \S4 Features, unchanged.}
+\copynote{Progress Report \S4 Features, paragraph 3 kept; paragraphs 1--2 rewritten for the new enrollment feature set.}
 
-We used two feature sets to compare dropout prediction at enrollment and after the first semester. The enrollment model used 24 features, including demographic information, admission details, previous qualifications, financial indicators and economic conditions. It excluded academic results from both semesters.
+We compare dropout prediction at two points in time, which mirrors the trade-off \citet{goren2024} describe between prediction accuracy and time left to intervene.
+The \textbf{enrollment} feature set contains everything known when a student registers: the 24 demographic, socioeconomic, admission and macroeconomic features from the progress report, plus the number of first-semester units credited and enrolled, for 26 features.
+In the progress report these two fields were grouped with first-semester results, but neither depends on how the semester goes.
+Units enrolled is the student's own registration.
+Units credited records credit recognized from earlier studies: the 577 students (13\%) with credited units are concentrated in the change-of-course, transfer, other-degree-holder and over-23 admission routes, against only 3\% of first-phase general applicants, and 89\% of students have the same credited count in both semesters.
 
-The first semester model added six academic measures, giving 30 features. These included curricular units credited, enrolled, evaluated and approved, the semester grade, and units without evaluations. Results from the second semester were excluded from both models.
+The \textbf{after first semester} feature set adds the four first-semester outcomes: units evaluated, units approved, units without evaluations and the semester grade, giving 30 features.
+Second-semester fields are excluded from both sets, because they are not available at either prediction point.
 
-Categorical features were represented using one hot encoding, while numerical features were standardized. These transformations were fitted within the training folds during cross validation. Feature selection was based on the intended prediction stage. We did not use automatic feature selection or data augmentation.
+Categorical features were represented using one hot encoding, while numerical features were standardized. These transformations were fitted within the training folds during cross validation. Feature selection was based on the intended prediction stage. We did not use automatic feature selection or data augmentation; instead we varied the inputs through the group ablations in Section~\ref{sec:ablations}.
 
-\subsection{Engineered Features}
+\subsection{Engineered Features}\label{sec:engineered}
 
-\todo{Describe the zero-approved-units indicator (exp4): definition, motivation (a grade of 0 means "no units approved", not "very low grade"; see Notable Characteristics), and any other engineered features (e.g.\ approved/enrolled ratio, grade missing-indicator). Explain WHY each one should help.}
+Section~\ref{sec:dataset} showed that a first-semester grade of 0 does not behave like the rest of the 0--20 scale.
+In this dataset the grade is 0 exactly when no units were approved, so it marks ``nothing passed'' rather than a very low mark.
+A linear model or an RBF kernel treats that 0 as an extreme point on a continuous scale, which distorts the fit for the other students.
+We therefore add three features to the after-first-semester set:
 
-\subsection{Feature Ablations}
+\begin{itemize}
+  \item \textbf{Zero-approved indicator:} 1 if no first-semester units were approved. This separates the roughly one in six students with no passed units from the grade scale, as planned in the progress report.
+  \item \textbf{Pass rate:} units approved divided by units enrolled (0 for the 180 students enrolled in no units). Raw counts depend on how heavy a student's program is; the rate measures progress relative to what the student attempted, in the spirit of the completed-course percentage that \citet{rabelo2025} found predictive.
+  \item \textbf{Exam success rate:} units approved divided by units evaluated (0 for the 349 students with no evaluations). It separates students who sat exams and failed from students who did not sit them, echoing the failed-course counts that \citet{vaarma2024} found most important early in a degree.
+\end{itemize}
 
-\todo{Describe how the inputs were varied: removing one feature group at a time from Table~\ref{tab:feature-groups} (and/or adding one at a time), with and without the engineered features. Point to the ablation results table in Section~\ref{sec:implementation} or Section~\ref{sec:error}. Output: \texttt{outputs/experiments/exp4\_features\_ablation/}.}
+Each feature is a fixed formula applied to one student's own record, so nothing is fitted and computing it on the test set cannot leak information.
+
+\todo{Results (exp4, Part A): CV and test ROC-AUC / F1 with and without these three features, same model. Say which models gained (expected: logistic regression more than the tree models, since trees can already split at 0).}
+
+\subsection{Feature Ablations}\label{sec:ablations}
+
+To see which inputs drive performance, we vary the after-first-semester feature set one group at a time, using the five groups in Table~\ref{tab:feature-groups} (the academic group here is the first-semester fields only).
+In a leave-one-group-out run we remove a single group, retrain the same model with the same cross-validation folds, and record the drop in mean validation ROC-AUC; a large drop means the group carries information the others cannot replace.
+We also train each group on its own, to see how much each one achieves alone.
+The comparison between the enrollment and after-first-semester sets (Section~\ref{sec:implementation}) is the coarsest version of the same experiment.
+
+\todo{Results (exp4, Part B): table of groups vs.\ CV ROC-AUC when removed / used alone. Expected from related work: academic group dominates; macroeconomic group near zero, since it acts only as a cohort marker (Section~\ref{sec:dataset}).}
 
 % =====================================================================
 \section{Implementation}\label{sec:implementation}
@@ -214,6 +257,8 @@ We compared four scikit-learn models: logistic regression, a decision tree, a ra
 Logistic regression minimized logistic loss with L2 regularization using the L-BFGS optimizer. The decision tree chose splits that reduced Gini impurity, with a maximum depth of seven and at least 15 examples per leaf. The random forest averaged predictions from 200 trees trained on bootstrap samples, with each split considering a random subset. The SVM used a radial basis function kernel with C = 1. It learned a decision boundary by balancing the width of the classification margin against penalties for margin violations. We enabled probability estimates so the SVM could produce dropout risk scores.
 
 For comparison, we used a majority class baseline. The training set contained 1,767 graduates and 1,137 dropouts, so the baseline predicted Graduate for every student in the test set.
+
+\todo{(Michael) The enrollment feature set is now 26 features, not 24: units credited and enrolled in semester 1 moved to enrollment (Section~\ref{sec:features}, code in \texttt{train.py} \texttt{KNOWN\_AT\_ENROLLMENT}). Update the counts in the first paragraph and rerun \texttt{train.py} in the project venv so \texttt{outputs/} reflects it.}
 
 \subsection{Hyperparameter Tuning}
 
@@ -247,6 +292,8 @@ For comparison, we used a majority class baseline. The training set contained 1,
 
 We split the 3,630 students with known outcomes into 2,904 training examples (80\%) and 726 test examples (20\%). We compared the four models using stratified five fold cross-validation within the training set. For each feature set, we selected the model with the highest mean validation ROC-AUC, trained it on all 2,904 training examples, and evaluated it on the test set. Logistic regression had the highest mean validation ROC-AUC at enrollment (0.848), and the SVM had the highest after the first semester (0.934).
 
+\todo{(Vikash) The 0.848 enrollment CV score above is from the 24-feature set. Update it after Michael reruns \texttt{train.py} with the 26-feature enrollment set.}
+
 We treated dropout as the positive class. We used ROC-AUC to measure how well each model ranked dropout cases above graduates across decision thresholds. We used a dropout probability cutoff of 0.50 to calculate accuracy, precision, recall, and F1.
 
 \begin{table}[t]
@@ -259,8 +306,8 @@ We treated dropout as the positive class. We used ROC-AUC to measure how well ea
     \hline
     Train (binary) & 2,904 & 1,137 & 1,767 & -- \\
     Test (binary)  & 726   & 284   & 442   & -- \\
-    Train (3-class) & \todo{} & \todo{} & \todo{} & \todo{} \\
-    Test (3-class)  & \todo{} & \todo{} & \todo{} & \todo{} \\
+    Train (3-class) & 3,539 & 1,137 & 1,767 & 635 \\
+    Test (3-class)  & 885   & 284   & 442   & 159 \\
     \hline
   \end{tabular}
   \caption{\label{tab:splits}
@@ -309,14 +356,28 @@ In the progress report we committed to five follow-up items. We discuss each in 
 \todo{For each item: was it done? What did we find? Did the plan change, and why? One short paragraph each.}
 
 \begin{itemize}
-  \item \textbf{Enrolled class (three-class setup):} \todo{status and outcome, exp5.}
+  \item \textbf{Enrolled class (three-class setup):} We followed through.
+    Instead of drawing a fresh split, we added the Enrolled students to the existing binary split (Section~\ref{sec:dataset}), so the binary and three-class models are scored on the same 726 resolved students.
+    \todo{outcome, exp5: macro-F1, per-class recall, what the exclusion cost.}
   \item \textbf{Decision cutoff tuning and precision--recall curves:} \todo{status and outcome, exp3.}
   \item \textbf{Hyperparameter tuning with cross-validation:} \todo{status and outcome, exp2.}
-  \item \textbf{Zero-grade indicator:} \todo{status and outcome, exp4.}
+  \item \textbf{Zero-grade indicator:} We followed through and extended the plan.
+    While checking the zero grades we found that a grade of 0 occurs exactly when no units were approved, so the indicator alone repeats information the grade already holds.
+    We therefore added two rate features alongside it (Section~\ref{sec:engineered}).
+    \todo{outcome, exp4 Part A.}
   \item \textbf{Controlled comparison (same algorithm, both feature sets):} \todo{status and outcome, exp1.}
 \end{itemize}
 
-\todo{Mention anything done that was NOT in the plan (e.g.\ feature-group ablations, error analysis by subgroup) and anything planned but dropped, with the reason.}
+\textbf{Changes not in the plan.}
+Reviewing when each feature becomes available, we found that two first-semester fields, units credited and units enrolled, are fixed at registration.
+We moved them into the enrollment feature set (24 to 26 features), which makes the enrollment model a more faithful early prediction and changes its results relative to the progress report.
+Following the rubric's emphasis on ablations, we also added leave-one-group-out feature ablations (Section~\ref{sec:ablations}) and a subgroup error analysis (Section~\ref{sec:error}).
+
+\textbf{TA feedback.}
+Our TA, Yasmin, advised us to examine anomalies in the data and to weight classes so that the less frequent outcome counts for more.
+The anomaly review led directly to the zero-grade features and the feature-timing correction above, and class-weighted training with dropout recall, F1 and ROC-AUC as the main metrics has been kept throughout.
+
+\todo{Anything planned but dropped, with the reason (fill in once all experiments are run).}
 
 % =====================================================================
 \section{Error Analysis}\label{sec:error}

@@ -4,8 +4,11 @@ Report sections: Dataset 2.5, Implementation 4.4, Evaluation (Table 1 + results)
 Progress-report promise: "evaluate a three-class setup with macro-averaged F1
 and per-class recall, to show what this exclusion costs."
 
-Note: train.select_data() drops Enrolled students, so this script builds its
-own X/y. Keep the same seed, 80/20 split and stratification so it is comparable.
+Split (DECIDED 2026-12-10, implemented in load_three_class below): the binary
+split's students stay exactly where they are, and the 794 Enrolled students are
+split 80/20 on their own with the same seed. So the 3-class test set is the
+binary test set plus 159 Enrolled students, and results can be compared student
+by student. Train 3,539 (1,767 G / 1,137 D / 635 E); test 885 (442 / 284 / 159).
 
 Approach:
   - y = df['Target'] (3 labels); X = same feature columns as the chosen timing
@@ -16,19 +19,26 @@ Approach:
 Output: outputs/experiments/exp5_three_class/
         split_counts.json, results.csv, confusion_matrix_<timing>.png
 """
-from common import RANDOM_STATE, TIMINGS, DATA, build_pipeline, cv_folds, out_dir, read_dataset
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from common import RANDOM_STATE, TIMINGS, DATA, build_pipeline, cv_folds, load_split, out_dir, read_dataset
 
 NAME = 'exp5_three_class'
+LABELS = {1: 'dropout', 0: 'graduate'}
 
 
 def load_three_class(timing):
+    """Binary split unchanged + Enrolled students split 80/20 separately (see docstring)."""
+    X_train, X_test, y_train, y_test = load_split(timing)
     df = read_dataset(DATA)
-    y = df['Target']
-    X = df.drop(columns=['Target'])
-    # TODO: drop semester columns exactly as train.select_data does for `timing`
-    # TODO: X = X.apply(pd.to_numeric, errors='coerce')
-    # TODO: return train_test_split(X, y, test_size=0.20, random_state=RANDOM_STATE, stratify=y)
-    raise NotImplementedError('exp5: build 3-class data')
+    enrolled = df.loc[df['Target'] == 'enrolled', X_train.columns].apply(pd.to_numeric, errors='coerce')
+    e_train, e_test = train_test_split(enrolled, test_size=0.20, random_state=RANDOM_STATE)
+    X_train = pd.concat([X_train, e_train])
+    X_test = pd.concat([X_test, e_test])
+    y_train = pd.concat([y_train.map(LABELS), pd.Series('enrolled', index=e_train.index)])
+    y_test = pd.concat([y_test.map(LABELS), pd.Series('enrolled', index=e_test.index)])
+    return X_train, X_test, y_train, y_test
 
 
 def main():
@@ -39,6 +49,7 @@ def main():
         # TODO: CV the 4 models with scoring='f1_macro'; fit the best; evaluate on test
         # TODO: classification_report(y_test, pred, output_dict=True) -> results.csv
         # TODO: ConfusionMatrixDisplay -> confusion_matrix_<timing>.png
+        raise NotImplementedError('exp5: data is ready (load_three_class); fill in the models')
 
 
 if __name__ == '__main__':

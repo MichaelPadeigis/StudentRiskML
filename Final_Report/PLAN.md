@@ -12,20 +12,29 @@
 
 ## Sections, weights and owners
 
-Owners are blank on purpose, so fill them in as a group. The **Exp** column lists the experiment scripts that feed each section (see the next table).
+Owners as agreed by the team on Dec 10. The **Exp** column lists the experiment scripts that feed each section (see the next table).
 
 | # | Section | Weight | Starting point | What's left | Exp | Owner | Status |
 |---|---|---:|---|---|---|---|---|
-| 1 | Introduction + Related Work | 10% | Copied from PR §1–2 | Expand the problem statement, tie each paper to our choices, say whether related work changed our direction, maybe add 1–2 references | – | | Not started |
-| 2 | Dataset | 5% | Copied from PR §3 | Add "Changes since the progress report" (3-class data, engineered features) | 4, 5 | | Not started |
-| 3 | Features and Inputs | 5% | Copied from PR §4 | Engineered features and why; how inputs were varied (ablations) | 4 | | Not started |
-| 4 | Implementation | 20% | Copied from PR §5 | Tuning, controlled comparison, cutoff, 3-class model; name the trained baseline we beat | 1, 2, 3, 5 | | Not started |
-| 5 | Evaluation | 15% | Copied from PR §6; numbers moved into Table 2 | Fill the split table and results table; discuss whether our metrics were adequate | 1, 2, 3, 5 | | Not started |
-| 6 | Progress | 10% | **New**: the 5 PR plan items are listed | One paragraph per item: done? what we found? did the plan change, and why? | all | | Not started |
-| 7 | Error Analysis | 20% | **New**: confusion matrices already in | High-error cases, errors by subgroup, differences between models, fixes | 6 (+3, 5) | | Not started |
-| 8 | Team Contributions | 5% | PR version kept as a comment | Rewrite to cover the whole project, at least one sentence per member, no "all contributed equally" | – | | Not started |
+| 1 | Introduction + Related Work | 10% | Copied from PR §1–2 | Expand the problem statement, tie each paper to our choices, say whether related work changed our direction, maybe add 1–2 references | – | Vikash | Not started |
+| 2 | Dataset | 5% | Copied from PR §3 | Add "Changes since the progress report" (3-class data, engineered features) | 4, 5 | Jack | Drafting |
+| 3 | Features and Inputs | 5% | Copied from PR §4 | Engineered features and why; how inputs were varied (ablations) | 4 | Jack | Drafting |
+| 4 | Implementation | 20% | Copied from PR §5 | Tuning, controlled comparison, cutoff, 3-class model; name the trained baseline we beat | 1, 2, 3, 5 | Michael | Not started |
+| 5 | Evaluation | 15% | Copied from PR §6; numbers moved into Table 2 | Fill the split table and results table; discuss whether our metrics were adequate | 1, 2, 3, 5 | Vikash | Not started |
+| 6 | Progress | 10% | **New**: the 5 PR plan items are listed | One paragraph per item: done? what we found? did the plan change, and why? | all | Jack | Drafting |
+| 7 | Error Analysis | 20% | **New**: confusion matrices already in | High-error cases, errors by subgroup, differences between models, fixes | 6 (+3, 5) | Michael | Not started |
+| 8 | Team Contributions | 5% | PR version kept as a comment | Rewrite to cover the whole project, at least one sentence per member, no "all contributed equally" | – | All | Not started |
 
 Status values: Not started / Drafting / Needs review / Done
+
+## Decisions (Dec 10), so start from these
+
+Michael, these are already in the code. The experiments build on them.
+
+1. **Enrollment feature set is now 26 features, not 24.** `Curricular units 1st sem (credited)` and `(enrolled)` are fixed at registration (credited = credit recognized from earlier studies), so they move to enrollment. The after-semester-1 set stays at 30. Code: `KNOWN_AT_ENROLLMENT` in `train.py`, with a test in `test_pipeline.py`. **`outputs/` has not been regenerated yet:** rerun `train.py --timing both` in the project venv (scikit-learn 1.8.0 from `requirements-lock.txt`). The enrollment numbers in Table 2 and Section 5 will change.
+2. **Engineered features (exp4):** `sem1_zero_approved`, `sem1_pass_rate` = approved/enrolled, and `sem1_exam_success` = approved/evaluations, with a 0 denominator giving 0. They're implemented in `add_engineered()`. In this data, grade == 0 exactly when approved == 0, so the indicator on its own adds little for tree models.
+3. **3-class split (exp5):** the binary split is unchanged, and the 794 Enrolled students are split 80/20 on their own with seed 42. Train 3,539 (1,767 G / 1,137 D / 635 E), test 885 (442 / 284 / 159). Implemented in `load_three_class()`.
+4. **Dataset:** the 73 removed columns were empty spreadsheet columns, so no data was lost.
 
 ## Experiments
 
@@ -42,12 +51,12 @@ The scripts are in [`Student_Risk_ML/experiments/`](../Student_Risk_ML/experimen
 
 | Exp | Owner | Status |
 |---|---|---|
-| 1 | | Not started |
-| 2 | | Not started |
-| 3 | | Not started |
-| 4 | | Not started |
-| 5 | | Not started |
-| 6 | | Not started |
+| 1 | Michael | Not started |
+| 2 | Michael | Not started |
+| 3 | Michael | Not started |
+| 4 | Michael | Features defined; runs TODO |
+| 5 | Michael | Split defined; models TODO |
+| 6 | Michael | Not started |
 
 **Suggested order:** 2 (tuning) → 1 and 3 (use the tuned models) → 4 and 5 (independent) → 6 last, on the final model's predictions.
 

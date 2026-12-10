@@ -36,6 +36,14 @@ CATEGORICAL = [
     'Gender', 'Scholarship holder', 'International'
 ]
 TIMINGS = ['enrollment', 'after_first_semester']
+# First-semester fields that are fixed when the student registers, so they are
+# available at enrollment: units credited from prior studies (recognized on
+# admission) and units the student signs up for. Grades, evaluations and
+# approvals are only known once the semester is over.
+KNOWN_AT_ENROLLMENT = [
+    'Curricular units 1st sem (credited)',
+    'Curricular units 1st sem (enrolled)',
+]
 
 
 def read_dataset(path):
@@ -56,7 +64,8 @@ def select_data(df, timing='enrollment'):
     y = final[TARGET].eq('dropout').astype(int)
     X = final.drop(columns=[TARGET]).copy()
     if timing == 'enrollment':
-        X = X.loc[:, ~X.columns.str.startswith(('Curricular units 1st sem', 'Curricular units 2nd sem'))]
+        semester = X.columns.str.startswith(('Curricular units 1st sem', 'Curricular units 2nd sem'))
+        X = X.loc[:, ~semester | X.columns.isin(KNOWN_AT_ENROLLMENT)]
     else:
         X = X.loc[:, ~X.columns.str.startswith('Curricular units 2nd sem')]
     X = X.apply(pd.to_numeric, errors='coerce')

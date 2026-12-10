@@ -6,9 +6,15 @@ units, so that a 0 is not read as an extremely low grade."
 Rubric: "ablations ... include one feature at a time so you can tell what
 feature is contributing more to the performance."
 
-Part A - engineered features (after_first_semester only):
-  - 'sem1_zero_approved' = (Curricular units 1st sem (approved) == 0)
-  - (optional) approved/enrolled ratio, grade set to NaN when zero approved
+Part A - engineered features (after_first_semester only). DECIDED 2026-12-10,
+  defined in add_engineered() below (the report's Section 3.1 describes these):
+  - sem1_zero_approved  = approved == 0. In this data grade == 0 exactly when
+                          approved == 0, so this flags that a 0 grade means
+                          "nothing passed", not a very low mark.
+  - sem1_pass_rate      = approved / enrolled   (0 when enrolled == 0; 180 students)
+  - sem1_exam_success   = approved / evaluations (0 when evaluations == 0; 349 students)
+  These are fixed row-wise formulas (nothing is fitted), so applying them to
+  train and test separately cannot leak test information.
   Compare CV + test ROC-AUC/F1 with and without them, same model.
 
 Part B - feature-group ablation:
@@ -42,8 +48,11 @@ FEATURE_GROUPS = {
 def add_engineered(X):
     """Return a copy of X with engineered columns added. Apply to train and test alike."""
     X = X.copy()
-    # TODO: X['sem1_zero_approved'] = (X['Curricular units 1st sem (approved)'] == 0).astype(int)
-    # TODO: optional extra features
+    s = 'Curricular units 1st sem '
+    approved, enrolled, evaluations = X[s + '(approved)'], X[s + '(enrolled)'], X[s + '(evaluations)']
+    X['sem1_zero_approved'] = (approved == 0).astype(int)
+    X['sem1_pass_rate'] = (approved / enrolled.where(enrolled > 0)).fillna(0)
+    X['sem1_exam_success'] = (approved / evaluations.where(evaluations > 0)).fillna(0)
     return X
 
 

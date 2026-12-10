@@ -26,6 +26,22 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(len(X.columns), 2)
         self.assertNotIn('Curricular units 2nd sem (grade)', X.columns)
 
+    def test_enrollment_keeps_registration_fields(self):
+        df = pd.DataFrame({
+            'Target': ['dropout', 'graduate'],
+            'Curricular units 1st sem (credited)': [0, 2],
+            'Curricular units 1st sem (enrolled)': [6, 6],
+            'Curricular units 1st sem (approved)': [1, 6],
+            'Curricular units 2nd sem (enrolled)': [0, 6]
+        })
+        X, _ = select_data(df)
+        self.assertEqual(X.columns.tolist(), [
+            'Curricular units 1st sem (credited)', 'Curricular units 1st sem (enrolled)'
+        ])
+        X, _ = select_data(df, 'after_first_semester')
+        self.assertIn('Curricular units 1st sem (approved)', X.columns)
+        self.assertNotIn('Curricular units 2nd sem (enrolled)', X.columns)
+
     def test_model(self):
         X = pd.DataFrame({
             'Age at enrollment': [18, 19, 20, 21, 22, 23, 24, 25],
