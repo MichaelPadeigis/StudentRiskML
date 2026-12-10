@@ -318,35 +318,61 @@ The comparison between the enrollment and after-first-semester sets (Section~\re
 % "six" -> "four" first-semester measures). NEW: hyperparameter tuning,
 % controlled comparison, threshold tuning, three-class model.
 % =====================================================================
-\copynote{Progress Report \S5 Implementation; paragraph 1 feature counts updated, rest unchanged.}
 
-We built a binary classifier to predict whether a student would drop out or graduate. We excluded students who were still enrolled because their final outcomes were not known. We tested two versions using the same train and test split. The enrollment version used 26 features available at registration. The first-semester version used 30 features by adding four first-semester outcome measures (Section~\ref{sec:features}).
+We trained four models to predict whether a student would drop out or graduate. We left out 794 students who were still enrolled because their final outcomes were unknown. We split the remaining 3,630 records into 2,904 for training and 726 for testing. We used seed 42 and kept the proportions of dropouts and graduates similar in both sets.
 
-We compared four scikit-learn models: logistic regression, a decision tree, a random forest, and a support vector machine (SVM). All four used balanced class weights, giving more weight to dropout cases because they were less common. Each model used a preprocessing pipeline that encoded categorical features and standardized numerical features. We fitted these transformations on the training portion of each fold to keep the validation data separate.
+All four models gave more weight to dropout cases because they were less common. For each categorical feature, we filled missing values with the most common category, then gave each category its own yes or no column. For numeric features we filled missing values with the median and scaled the values to make their ranges comparable. We used only the training portion of each fold to learn these settings.
 
-Logistic regression minimized logistic loss with L2 regularization using the L-BFGS optimizer. The decision tree chose splits that reduced Gini impurity, with a maximum depth of seven and at least 15 examples per leaf. The random forest averaged predictions from 200 trees trained on bootstrap samples, with each split considering a random subset. The SVM used a radial basis function kernel with C = 1. It learned a decision boundary by balancing the width of the classification margin against penalties for margin violations. We enabled probability estimates so the SVM could produce dropout risk scores.
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
+\hline
+\textbf{Model} & \textbf{How we trained it} \\
+\hline
+Logistic regression & Used L-BFGS to minimize weighted logistic loss. L2 regularization penalized large weights. We set C to 1 and allowed up to 3,000 iterations. \\
+Decision tree & Choose splits that reduce weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf. \\
+Random forest & Averaged the probabilities from 200 trees. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
+Support vector machine & Used LIBSVM to find a boundary between the classes while penalizing margin violations. The RBF kernel allowed a curved boundary. We set C to 1 and gamma to scale and enabled probability estimates for the binary task. \\
+\hline
+\end{tabular}
+\end{table*}
 
-For comparison, we used a majority class baseline. The training set contained 1,767 graduates and 1,137 dropouts, so the baseline predicted Graduate for every student in the test set.
+We compared the models using average ROC-AUC across five validation folds within the training set. We kept the model settings fixed and retrained the winners on the full training set. Logistic regression led at enrollment with a validation ROC-AUC of 0.854 compared with 0.819 for the decision tree. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy, respectively
 
-\todo{(Michael) Counts above are updated to 26/30. The 24-feature enrollment set is kept as a comparison in Section~\ref{sec:controlled} (exp1), because the dataset documentation treats the two moved fields as end-of-semester data. Rerun \texttt{train.py --timing both} in the project venv so \texttt{outputs/} reflects the 26-feature enrollment set (code: \texttt{KNOWN\_AT\_ENROLLMENT} in \texttt{train.py}). Also state whether the final models use the engineered features from Section~\ref{sec:engineered}; that depends on the exp4 result.}
+\label{sec:controlled}
 
-\subsection{Hyperparameter Tuning}
+We tested each model on the same students using three sets of inputs. The first used 24 enrollment features. The second added two first semester fields, units credited and units enrolled. We treated these as potentially available at registration. The third set added approvals, evaluations, grade, and units without evaluations, for a total of 30 features.
 
-\todo{exp2: describe the search (grid or random), the ranges for each model (e.g.\ LR $C$; tree depth and min leaf; RF number of trees, depth, max features; SVM $C$ and $\gamma$), the selection metric (ROC-AUC on the 5 training folds), and the chosen values. Give a small table: hand-set vs.\ tuned CV score.}
+Each cell shows test ROC-AUC , dropout recall and dropout F1. We used a probability cutoff of 0.50 for recall and F1.
 
-\subsection{Controlled Comparison Across Feature Sets}\label{sec:controlled}
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\hline
+\textbf{Model} & \textbf{Enrollment, 24 features} & \textbf{Enrollment, 26 features} & \textbf{After semester one, 30 features} \\
+\hline
+Logistic regression & 0.855 / 0.775 / 0.720 & 0.861 / 0.761 / 0.730 & 0.952 / 0.894 / 0.858 \\
+Decision tree & 0.809 / 0.806 / 0.685 & 0.825 / 0.792 / 0.700 & 0.912 / 0.838 / 0.821 \\
+Random forest & 0.857 / 0.789 / 0.729 & 0.865 / 0.768 / 0.729 & 0.945 / 0.873 / 0.849 \\
+SVM & 0.867 / 0.687 / 0.716 & 0.877 / 0.676 / 0.722 & 0.956 / 0.887 / 0.889 \\
+\hline
+\end{tabular}
+\end{table*}
 
-\todo{PRIORITY (progress-report feedback asked us to focus on this). exp1: train ALL FOUR algorithms on THREE feature sets with identical settings, so the gain from first-semester data is not mixed up with the change of model (LR $\rightarrow$ SVM). The sets are enrollment-24 (without units credited/enrolled; same as the progress report), enrollment-26 (current) and after-semester-1 (30). Report a $4 \times 3$ table of test ROC-AUC / recall / F1. Then say in one or two sentences what the 24 vs.\ 26 gap means: a small gap means our reassignment of the two fields (Section~\ref{sec:features}) doesn't change the conclusions; a large gap means the 26-feature result depends on an interpretation that the dataset documentation does not share, and should be read with that caveat.}
+Adding the two registration fields raised ROC-AUC by 0.006 to 0.016, but all four models had fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM's validation ROC-AUC from 0.934 to 0.847.
 
-\subsection{Decision Threshold}
+We also tested four added features. Two marked whether a student had no units recorded or had units recorded but passed none. The other two divided units passed by units enrolled and by the number of evaluations. With these inputs, validation ROC-AUC changed from 0.9340 to 0.9338 and F1 from 0.8449 to 0.8440.
 
-\todo{PRIORITY (progress-report feedback: ``improve dropout detection while keeping false positives reasonable''). exp3: the progress report used a fixed 0.50 cutoff. Explain how the cutoff was chosen from out-of-fold training predictions (suggested rule in \texttt{exp3\_threshold\_tuning.py}: lowest cutoff whose precision stays within 0.05 of the 0.50 cutoff's), report false positives at 0.50 vs.\ the tuned cutoff, and explain why missing an at-risk student costs more than a false alarm.}
+Using predictions from the validation folds, we chose the lowest cutoff that kept precision within five percentage points of 0.50. The cutoffs were 0.426 at enrollment and 0.372 after semester one. Section 7 shows how those cutoffs performed on the test set.
 
-\subsection{Three-Class Model}
+We also tested whether the models could predict Enrolled as a third outcome. We kept the original split and divided the Enrolled records separately, giving us 3,539 training records and 885 test records. We kept the same preprocessing and balanced class weights. We selected models by macro F1, which gives each outcome equal weight. The enrollment SVM scored 0.560 on the test set, and the semester one random forest scored 0.662.
 
-\todo{exp5: the same pipeline on Dropout / Enrolled / Graduate. Loss (multinomial log-loss for LR), class weights, and what changes in the setup. Results go in Section~\ref{sec:evaluation}.}
-
-\todo{State plainly which model is "ours" (final) versus the baselines: majority baseline, plus at least one trained baseline (e.g.\ untuned logistic regression or decision tree). Confirm ours beats both; if it does not, explain why (this can be expanded in Error Analysis).}
 
 % =====================================================================
 \section{Evaluation}\label{sec:evaluation}
