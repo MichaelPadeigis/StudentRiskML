@@ -70,7 +70,7 @@ With the rising prevalence of AI use in education, there has been a cause for co
 % paragraphs unchanged (was its own section; now a subsection of 1).
 \copynote{Progress Report \S2 Related Work, all five paragraphs unchanged; moved under Introduction.}
 
-The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}.
+The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}.
 
 The research paper ``Prediction of student dropout using Artificial Intelligence algorithms'' by Jairo Martínez and Dodanim Castillo found that socioeconomic data along with academic data accurately predicts student dropout rates \citep{martínez2024}. However, the study did not use any economic data about the students or their parents \citep{martínez2024}. Their model found that using data from just the first was sufficient and that using data from more years only found slight improvements in accuracy \citep{martínez2024}.
 \todo{(Vikash) This paragraph contradicts itself: it says socioeconomic data predicts dropout accurately, then that the study used no economic data. Check the paper and say which kind of data they used. Also a word is missing in ``just the first'' (first year? semester?).}
@@ -81,6 +81,8 @@ The research paper ``Using Big Data to Predict Student Dropouts: Technology Affo
 \todo{(Vikash) Section~\ref{sec:features} now cites this transfer-credit finding to justify treating credited units as known at enrollment. When tying papers back to our choices, refer to it there instead of repeating the argument.}
 
 The research paper ``A model for predicting dropout of higher education students'' by Anaíle Mendes Rabelo and Luis Enrique Zárate found that a high percentage of cancelled courses, fewer semesters enrolled, a low percentage of courses completed, loss of discounts and scholarships, and low GPA were among the features that correlated with higher dropout rates \citep{rabelo2025}. Unlike the previous studies, these researchers also tried to predict when a student might drop out. However, they found that these features were not useful for predicting that \citep{rabelo2025}.
+
+\todo{(Vikash) CITATION CHECK, Dec 10. All 8 sources exist and the bib entries are corrected. Claims checked against the paper: Goren items supported, but ``with more data, the model became more accurate'' should be ``AUC generally increased at later time points'' (the paper measures AUC, and it reports exceptions, e.g.\ psychology in semester 2). NOT YET CHECKED (publisher blocked automated access; open them through the McMaster library): Vaarma, Martínez, Rabelo, Niemi, and the BBC article (Hogenboom). For Hogenboom, confirm the article actually reports ``reductions in brain activity''; if not, cut that clause.}
 
 \todo{Tie each paper back to OUR choices instead of only summarising it. Section~\ref{sec:features} already cites Goren (two prediction times), Rabelo (pass rate), Vaarma (exam success) and Niemi (transfer credits); refer to those rather than repeat them. Goren's field-of-study finding also motivates breaking errors down by Course in Error Analysis, especially Course 171 (Section~\ref{sec:dataset}).}
 
@@ -196,6 +198,7 @@ The resulting sizes are given in Table~\ref{tab:splits}.
 \textbf{Prediction-time assignment.}
 We revisited which first-semester fields are actually known at enrollment.
 Units credited and units enrolled are fixed when a student registers, so we moved them into the enrollment feature set (Section~\ref{sec:features}).
+Because the dataset documentation groups them with end-of-semester data, we also report the enrollment model without them.
 
 \textbf{Derived features.}
 We added four features computed from first-semester records, including a flag for the Course~171 students with no recorded units, described in Section~\ref{sec:features}.
@@ -221,6 +224,8 @@ In the progress report these two fields were grouped with first-semester results
 Units enrolled is the student's own registration (it is 0 for the Course~171 students, where it reflects missing data; Section~\ref{sec:dataset}).
 Units credited records credit recognized from earlier studies: the 577 students (13\%) with credited units are concentrated in the change-of-course, transfer, other-degree-holder and over-23 admission routes, against only 3\% of first-phase general applicants, and 87\% of students with credited units in the first semester also have them in the second.
 This is the same kind of transfer credit that \citet{niemi2012} found raised dropout risk, so it is a useful early signal as well as an available one.
+This assignment is our own interpretation: the dataset's documentation lists both fields under academic data at the end of the first semester \citep{realinho2022data}.
+We therefore test the choice directly, comparing the enrollment model with and without the two fields (24 vs.\ 26 features) in Section~\ref{sec:controlled}.
 
 The \textbf{after first semester} feature set adds the four first-semester outcomes: units evaluated, units approved, units without evaluations and the semester grade, giving 30 features.
 Second-semester fields are excluded from both sets, because they are not available at either prediction point.
@@ -279,15 +284,15 @@ Logistic regression minimized logistic loss with L2 regularization using the L-B
 
 For comparison, we used a majority class baseline. The training set contained 1,767 graduates and 1,137 dropouts, so the baseline predicted Graduate for every student in the test set.
 
-\todo{(Michael) Counts above are updated to 26/30. Rerun \texttt{train.py --timing both} in the project venv so \texttt{outputs/} reflects the 26-feature enrollment set (code: \texttt{KNOWN\_AT\_ENROLLMENT} in \texttt{train.py}). Also state whether the final models use the engineered features from Section~\ref{sec:engineered}; that depends on the exp4 result.}
+\todo{(Michael) Counts above are updated to 26/30. The 24-feature enrollment set is kept as a comparison in Section~\ref{sec:controlled} (exp1), because the dataset documentation treats the two moved fields as end-of-semester data. Rerun \texttt{train.py --timing both} in the project venv so \texttt{outputs/} reflects the 26-feature enrollment set (code: \texttt{KNOWN\_AT\_ENROLLMENT} in \texttt{train.py}). Also state whether the final models use the engineered features from Section~\ref{sec:engineered}; that depends on the exp4 result.}
 
 \subsection{Hyperparameter Tuning}
 
 \todo{exp2: describe the search (grid or random), the ranges for each model (e.g.\ LR $C$; tree depth and min leaf; RF number of trees, depth, max features; SVM $C$ and $\gamma$), the selection metric (ROC-AUC on the 5 training folds), and the chosen values. Give a small table: hand-set vs.\ tuned CV score.}
 
-\subsection{Controlled Comparison Across Feature Sets}
+\subsection{Controlled Comparison Across Feature Sets}\label{sec:controlled}
 
-\todo{PRIORITY (progress-report feedback asked us to focus on this). exp1: train ALL FOUR algorithms on BOTH feature sets with identical settings, so the gain from first-semester data is not mixed up with the change of model (LR $\rightarrow$ SVM). Report a $4 \times 2$ table of test ROC-AUC / recall / F1.}
+\todo{PRIORITY (progress-report feedback asked us to focus on this). exp1: train ALL FOUR algorithms on THREE feature sets with identical settings, so the gain from first-semester data is not mixed up with the change of model (LR $\rightarrow$ SVM). The sets are enrollment-24 (without units credited/enrolled; same as the progress report), enrollment-26 (current) and after-semester-1 (30). Report a $4 \times 3$ table of test ROC-AUC / recall / F1. Then say in one or two sentences what the 24 vs.\ 26 gap means: a small gap means our reassignment of the two fields (Section~\ref{sec:features}) doesn't change the conclusions; a large gap means the 26-feature result depends on an interpretation that the dataset documentation does not share, and should be read with that caveat.}
 
 \subsection{Decision Threshold}
 
@@ -400,7 +405,9 @@ We therefore treated the controlled comparison and the threshold tuning as our t
 
 \textbf{Changes not in the plan.}
 Reviewing when each feature becomes available, we found that two first-semester fields, units credited and units enrolled, are fixed at registration.
-We moved them into the enrollment feature set (24 to 26 features), which makes the enrollment model a more faithful early prediction and changes its results relative to the progress report.
+We moved them into the enrollment feature set (24 to 26 features), which makes the enrollment model a more faithful early prediction.
+Because the dataset documentation groups these fields with end-of-semester data, we did not simply assume we were right: we kept the 24-feature set as a comparison and measured the difference (Section~\ref{sec:controlled}).
+\todo{Result: the 24 vs.\ 26 gap from exp1, and what it means for the choice.}
 To see which inputs matter most, we also added leave-one-group-out feature ablations (Section~\ref{sec:ablations}) and a subgroup error analysis (Section~\ref{sec:error}).
 
 \textbf{TA feedback.}

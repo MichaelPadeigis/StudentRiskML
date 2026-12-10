@@ -40,6 +40,9 @@ TIMINGS = ['enrollment', 'after_first_semester']
 # available at enrollment: units credited from prior studies (recognized on
 # admission) and units the student signs up for. Grades, evaluations and
 # approvals are only known once the semester is over.
+# This is OUR interpretation: the dataset's documentation lists these fields
+# under "Academic data at the end of 1st semester". exp1 tests it by comparing
+# the enrollment model with and without them (24 vs 26 features).
 KNOWN_AT_ENROLLMENT = [
     'Curricular units 1st sem (credited)',
     'Curricular units 1st sem (enrolled)',

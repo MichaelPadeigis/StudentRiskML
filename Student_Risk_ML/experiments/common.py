@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]          # Student_Risk_ML/
 sys.path.insert(0, str(ROOT))
 
 from train import (  # noqa: E402  (import after sys.path change)
-    RANDOM_STATE, TIMINGS, build_pipeline, read_dataset, select_data,
+    KNOWN_AT_ENROLLMENT, RANDOM_STATE, TIMINGS, build_pipeline, read_dataset, select_data,
 )
 
 DATA = ROOT / 'data' / 'data.csv'
@@ -48,6 +48,6 @@ def save_json(path, obj):
 
 
 __all__ = [
-    'RANDOM_STATE', 'TIMINGS', 'MODELS', 'DATA', 'build_pipeline', 'read_dataset',
+    'KNOWN_AT_ENROLLMENT', 'RANDOM_STATE', 'TIMINGS', 'MODELS', 'DATA', 'build_pipeline', 'read_dataset',
     'select_data', 'load_split', 'cv_folds', 'out_dir', 'save_json',
 ]

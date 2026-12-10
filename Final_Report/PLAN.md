@@ -37,12 +37,13 @@ Michael, these are already in the code. The experiments build on them.
 4. **Dataset:** the 73 removed columns were empty spreadsheet columns, so no data was lost.
 5. **Course 171 missing data:** 180 students (all in Course 171, 180 of its 215) have 0 units enrolled and 0 evaluations in both semesters, so all their curricular fields are 0. Their outcomes are close to even (77 D / 75 G / 28 E), so this is missing data, not failure. They're a quarter of the 718 zero grades; without them, 92% of zero-grade students drop out (79% with them). We keep these students and flag them (decision 2). **Where it matters:** report §2.3 (new bullet), §3.1 (features), §6 (zero-grade item and TA feedback), §7.3 (exp6 **must** report this subgroup: expect false positives among its graduates).
 6. **Table 1 group "Enrollment" is renamed "Admission"** (report and the exp4 `FEATURE_GROUPS`), so it isn't confused with the enrollment *feature set* (26 features).
+8. **The 24→26 move is tested, not assumed ("option 2").** The dataset's own documentation lists 1st-sem `credited` and `enrolled` under "Academic data at the end of 1st semester" and never defines "credited". So the move (decision 1) is **our interpretation**, based on the data pattern: credited units cluster in transfer and change-of-course admissions and persist into sem 2. To test it, **exp1 now has three feature sets**: `enrollment_24` (without the two fields; same as the progress report), `enrollment` (26) and `after_first_semester` (30). `feature_sets()` in exp1 builds them, and `KNOWN_AT_ENROLLMENT` is exported from `common.py`. The 26-feature set stays the main enrollment model. Report §4.2 must give the 24-vs-26 gap and what it means. Where it matters: report §2.5, §3 (new sentences), §4 (Michael's TODO), §4.2 (4×3 table) and §6 ("Changes not in the plan" result TODO); also `train.py` (comment on `KNOWN_AT_ENROLLMENT`).
 7. **Progress-report feedback** (grader): *"focus on comparing the same model across both feature sets … consider tuning the classification threshold to improve dropout detection while keeping false positives reasonable … include the dataset, implementation code, and supporting results in your submission."* So **exp1 and exp3 are the top priorities**. exp3's docstring has a suggested threshold rule. The submission zip **must** include `outputs/` (results) as well as the code and data.
 
 ## Open items for other owners (from the Dec 10 review)
 
 - **Vikash:** the Martínez paragraph contradicts itself (socioeconomic vs. no economic data) and is missing a word ("just the first ___"). Related Work should refer to §3, which now cites Goren, Rabelo, Vaarma and **Niemi (transfer credits)**, instead of repeating it. Update the OLD RESULTS in §5 (0.848, 0.934, 220/252) after the rerun. Settle the metrics so §6's TA-feedback sentence can match them.
-- **Michael:** the OLD RESULTS in Figure 1 (images and model names) and the Table 2 top block. Decide on the engineered features (decision 2). exp6 must cover the Course 171 subgroup.
+- **Michael:** exp1 now runs **three** feature sets (decision 8); report the 24-vs-26 gap in §4.2. The OLD RESULTS in Figure 1 (images and model names) and the Table 2 top block. Decide on the engineered features (decision 2). exp6 must cover the Course 171 subgroup.
 
 ## Experiments
 
@@ -50,7 +51,7 @@ The scripts are in [`Student_Risk_ML/experiments/`](../Student_Risk_ML/experimen
 
 | Exp | Script | Progress-report promise | Feeds |
 |---|---|---|---|
-| 1 | `exp1_controlled_comparison.py` | Same algorithm on both feature sets | Impl 4.2, Progress, Error 7.4 |
+| 1 | `exp1_controlled_comparison.py` | Same algorithm on both feature sets (+ enrollment 24 vs 26, decision 8) | Impl 4.2, Progress, Error 7.4 |
 | 2 | `exp2_hyperparameter_tuning.py` | Tune depth, number of trees and C with cross-validation | Impl 4.1, Table 2 |
 | 3 | `exp3_threshold_tuning.py` | Tune the 0.50 cutoff, PR curves | Impl 4.3, Eval, Error 7.1 |
 | 4 | `exp4_features_ablation.py` | Zero-grade indicator (+ feature-group ablations, which the rubric asks for) | Features 3.1–3.2, Dataset |
