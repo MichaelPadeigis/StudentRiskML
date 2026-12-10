@@ -1,6 +1,6 @@
 """EXP 5: Three-class setup (Dropout / Enrolled / Graduate).
 
-Report sections: Dataset 3.5, Implementation 5.4, Evaluation (Table 1 + results), Progress (item 1)
+Report sections: Dataset 2.5, Implementation 4.4, Evaluation (Table 1 + results), Progress (item 1)
 Progress-report promise: "evaluate a three-class setup with macro-averaged F1
 and per-class recall, to show what this exclusion costs."
 

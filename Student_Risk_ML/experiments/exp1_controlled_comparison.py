@@ -1,6 +1,6 @@
 """EXP 1: Controlled comparison of feature sets.
 
-Report sections: Implementation 5.2, Progress (item 5), Error Analysis 8.4
+Report sections: Implementation 4.2, Progress (item 5), Error Analysis 7.4
 Progress-report promise: "train the same algorithm on both feature sets to
 isolate the effect of first-semester data."
 

@@ -1,6 +1,6 @@
 """EXP 6: Systematic error analysis (feeds the 20% Error Analysis section).
 
-Report sections: Error Analysis 8.1-8.4
+Report sections: Error Analysis 7.1-7.4
 Input: outputs/<timing>/test_predictions.csv, written by train.py. It holds
        every test feature + actual_dropout + dropout_probability + predicted_dropout.
        Re-run train.py (or point at a tuned model's predictions) if the final model changes.

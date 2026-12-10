@@ -1,6 +1,6 @@
 """EXP 4: Engineered features (zero-grade indicator) and feature-group ablations.
 
-Report sections: Features 4.1 + 4.2, Dataset 3.5, Progress (item 4), Error Analysis 8.3
+Report sections: Features 3.1 + 3.2, Dataset 2.5, Progress (item 4), Error Analysis 7.3
 Progress-report promise: "add an indicator for semesters with zero approved
 units, so that a 0 is not read as an extremely low grade."
 Rubric: "ablations ... include one feature at a time so you can tell what

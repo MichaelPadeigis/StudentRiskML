@@ -45,14 +45,16 @@
 % \end{abstract}
 
 % =====================================================================
-\section{Introduction}
-% RUBRIC (10%, shared with Related Work): motivation + problem description,
-% previous work, at least 7 references (at least 5 published studies),
-% integrated into the discussion rather than listed. Also answer: did related
-% work change our direction after the progress report?
-% ---------------------------------------------------------------------
-% COPIED FROM PROGRESS REPORT: Section 1 "Introduction", unchanged.
+\section{Introduction}\label{sec:intro}
+% RUBRIC item 1 (10%): Introduction = motivation + problem description AND
+% previous work, so Related Work is a subsection here, not its own section.
+% At least 7 references (at least 5 published studies), integrated into the
+% discussion rather than listed. Also answer: did related work change our
+% direction after the progress report?
 % =====================================================================
+
+\subsection{Motivation and Problem}\label{sec:motivation}
+% COPIED FROM PROGRESS REPORT: Section 1 "Introduction", unchanged.
 \copynote{Progress Report \S1 Introduction, unchanged.}
 
 With the rising prevalence of AI use in education, there has been a cause for concern with regards to the negative impacts it has on students. Studies have shown that by cognitively offloading their thinking and outsourcing their work, students have eroded their mental abilities and have caused significant reduction in brain activity \citep{hogenboom2026}. However, this is not the only way machine learning has to be used in education. By using student information available at enrollment and after the first semester to predict dropout versus graduation, machine learning can help identify students who may benefit from academic support.
@@ -61,12 +63,10 @@ With the rising prevalence of AI use in education, there has been a cause for co
 
 \todo{References check. \texttt{hogenboom2026} is an online article, not a published study. We currently cite 6 published studies (vaarma2024, martinez2024, goren2024, niemi2012, rabelo2025, realinho2022data) and 8 sources in total, which meets the minimum. Consider adding 1--2 more, ideally prior work that reports results on this exact UCI dataset, so it can serve as a comparison point in Implementation.}
 
-% =====================================================================
-\section{Related Work}
+\subsection{Related Work}\label{sec:related}
 % COPIED FROM PROGRESS REPORT: Section 2 "Related Work", all five
-% paragraphs unchanged.
-% =====================================================================
-\copynote{Progress Report \S2 Related Work, all five paragraphs unchanged.}
+% paragraphs unchanged (was its own section; now a subsection of 1).
+\copynote{Progress Report \S2 Related Work, all five paragraphs unchanged; moved under Introduction.}
 
 The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}.
 

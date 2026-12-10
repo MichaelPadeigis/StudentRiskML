@@ -1,6 +1,6 @@
 """EXP 3: Decision cutoff tuning and precision-recall curves.
 
-Report sections: Implementation 5.3, Evaluation, Progress (item 2), Error Analysis 8.1
+Report sections: Implementation 4.3, Evaluation, Progress (item 2), Error Analysis 7.1
 Progress-report promise: "tune the cutoff on the validation folds and report
 precision-recall curves."
 

@@ -1,6 +1,6 @@
 """EXP 2: Hyperparameter tuning with cross-validation.
 
-Report sections: Implementation 5.1, Evaluation Table 2, Progress (item 3)
+Report sections: Implementation 4.1, Evaluation Table 2, Progress (item 3)
 Progress-report promise: "tree depth, number of trees and the SVM's C are set
 by hand. We will tune them with cross-validation."
 

@@ -14,11 +14,11 @@ Run them from the `Student_Risk_ML` folder:
 
 | Script | What it does | Report section |
 |---|---|---|
-| `exp1_controlled_comparison.py` | All 4 models × both feature sets, identical settings | Implementation 5.2 |
-| `exp2_hyperparameter_tuning.py` | GridSearchCV on the training folds | Implementation 5.1 |
-| `exp3_threshold_tuning.py` | Choose the cutoff from out-of-fold predictions, PR curves | Implementation 5.3 / Evaluation |
-| `exp4_features_ablation.py` | Zero-approved-units indicator + leave-one-group-out ablation | Features 4.1–4.2 |
-| `exp5_three_class.py` | Dropout / Enrolled / Graduate, macro-F1 | Implementation 5.4 / Evaluation |
+| `exp1_controlled_comparison.py` | All 4 models × both feature sets, identical settings | Implementation 4.2 |
+| `exp2_hyperparameter_tuning.py` | GridSearchCV on the training folds | Implementation 4.1 |
+| `exp3_threshold_tuning.py` | Choose the cutoff from out-of-fold predictions, PR curves | Implementation 4.3 / Evaluation |
+| `exp4_features_ablation.py` | Zero-approved-units indicator + leave-one-group-out ablation | Features 3.1–3.2 |
+| `exp5_three_class.py` | Dropout / Enrolled / Graduate, macro-F1 | Implementation 4.4 / Evaluation |
 | `exp6_error_analysis.py` | High-error cases, errors by subgroup, enrollment vs. semester-1 comparison | Error Analysis |
 
 Rule: **only score on the test set once, for the final chosen setting.** Make every decision (model, hyperparameters, cutoff, features) from the CV folds on the training set.

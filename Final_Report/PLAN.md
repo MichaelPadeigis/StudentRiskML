@@ -33,12 +33,12 @@ The scripts are in [`Student_Risk_ML/experiments/`](../Student_Risk_ML/experimen
 
 | Exp | Script | Progress-report promise | Feeds |
 |---|---|---|---|
-| 1 | `exp1_controlled_comparison.py` | Same algorithm on both feature sets | Impl 5.2, Progress, Error 8.4 |
-| 2 | `exp2_hyperparameter_tuning.py` | Tune depth, number of trees and C with cross-validation | Impl 5.1, Table 2 |
-| 3 | `exp3_threshold_tuning.py` | Tune the 0.50 cutoff, PR curves | Impl 5.3, Eval, Error 8.1 |
-| 4 | `exp4_features_ablation.py` | Zero-grade indicator (+ feature-group ablations, which the rubric asks for) | Features 4.1–4.2, Dataset |
-| 5 | `exp5_three_class.py` | 3-class setup, macro-F1, per-class recall | Dataset, Impl 5.4, Eval, Table 1 |
-| 6 | `exp6_error_analysis.py` | – (needed for the 20% Error Analysis section) | Error 8.1–8.4 |
+| 1 | `exp1_controlled_comparison.py` | Same algorithm on both feature sets | Impl 4.2, Progress, Error 7.4 |
+| 2 | `exp2_hyperparameter_tuning.py` | Tune depth, number of trees and C with cross-validation | Impl 4.1, Table 2 |
+| 3 | `exp3_threshold_tuning.py` | Tune the 0.50 cutoff, PR curves | Impl 4.3, Eval, Error 7.1 |
+| 4 | `exp4_features_ablation.py` | Zero-grade indicator (+ feature-group ablations, which the rubric asks for) | Features 3.1–3.2, Dataset |
+| 5 | `exp5_three_class.py` | 3-class setup, macro-F1, per-class recall | Dataset, Impl 4.4, Eval, Table 1 |
+| 6 | `exp6_error_analysis.py` | – (needed for the 20% Error Analysis section) | Error 7.1–7.4 |
 
 | Exp | Owner | Status |
 |---|---|---|
