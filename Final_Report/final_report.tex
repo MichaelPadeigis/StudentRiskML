@@ -36,7 +36,7 @@ These describe the population the model learned from, not reasons to treat any s
 Any real use would need to confirm that the model's errors are not concentrated in particular groups (Section~\ref{sec:error}), and a person, not the model, should make each decision about a student.
 
 \subsection{Related Work}\label{sec:related}
-The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}. Their finding that failed courses matter most early on supports our use of first-semester units approved and evaluated, which our ablation confirms is the strongest group of inputs (Section~\ref{sec:ablations}).
+The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature. Then the study found that after 41 months, the reliability of all the features fluctuates. These fluctuations happen in time intervals shorter than a semester. They found that GPA and gender had little importance. Their finding that failed courses matter most early on supports our use of first-semester units approved and evaluated, which our ablation confirms is the strongest group of inputs (Section~\ref{sec:ablations}).
 
 The research paper ``Prediction of student dropout using Artificial Intelligence algorithms'' by Jairo Martínez and Dodanim Castillo found that demographic data along with academic data accurately predicts student dropout rates \citep{martínez2024}. However, the study did not use any economic data about the students or their parents. Their model found that using data from just the first year was sufficient and that using data from more years only found slight improvements in accuracy. Since their study left out economic data, we kept the socioeconomic features to test whether they add information, and our ablation shows they are the second most useful group (Section~\ref{sec:ablations}).
 
@@ -139,7 +139,7 @@ We split the data 80/20 into training and test sets, stratified by class.
 Any scaling or encoding was fit on the training set only, to avoid leaking test data.
 Section~\ref{sec:features} describes how the categorical and numeric features are represented, and Section~\ref{sec:evaluation} describes the evaluation protocol.
 
-The data file (\texttt{data.csv}, about 0.8\,MB) is included in our submission.
+The data file (\texttt{data.csv}, about 0.5\,MB) is included in our submission.
 
 \subsection{Changes Since the Progress Report}\label{sec:data-changes}
 
@@ -375,7 +375,7 @@ We used a stratified 80/20 split with seed 42. For both prediction times, we com
     \hline
   \end{tabular}
   \caption{\label{tab:splits}
-    Split sizes and label distributions. Validation uses 5 stratified folds inside the training set (about 581 per fold for the binary task, 708 for three-class).
+    Split sizes and label distributions. Validation uses 5 stratified folds inside the training set (about 581 per fold for the binary task, 708 for three-class), so each fold keeps the training label proportions.
   }
 \end{table}
 
@@ -486,7 +486,7 @@ Figure~\ref{fig:cm} shows both confusion matrices.
 At enrollment, the model flagged 92 graduates and missed 68 dropouts, for a dropout precision of 70.1\% and recall of 76.1\%.
 After the first semester, it flagged 31 graduates and missed 32 dropouts, for 89.0\% precision and 88.7\% recall.
 
-Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one, 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records, the semester model’s ROC-AUC dropped by 0.217 (permutation importance from \texttt{train.py}). This shows how much the model relied on that feature to rank students by risk.
+Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one, 24 passed no units. Students missed by both models had a median of six approvals. So both models are good at catching students who fail their first-semester courses, and bad at catching dropouts who pass them. When we shuffled the number of units approved across 500 training records, the semester model’s ROC-AUC dropped by 0.217 (permutation importance from \texttt{train.py}). This shows how much the model relied on that feature to rank students by risk.
 
 At 0.50, tuning the enrollment model caught 2 more dropouts and flagged 3 more graduates. Tuning the semester model caught 1 fewer dropout and flagged 3 more graduates. Both models ranked cases slightly better after tuning but the flags at 0.50 showed mixed results.
 
@@ -559,10 +559,7 @@ In the three class task, the enrollment SVM correctly identified 80 of 159 Enrol
 For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps persist and to confirm that each input is available at prediction time. In practice, the cutoff should be set by how many students staff can contact. For the gender gap, we would check whether it comes from gender itself or from related inputs such as course and age, and compare error rates with gender removed from the inputs.
 
 \section*{Team Contributions}
-
-Jack set up the LaTeX report and planned the structure of the final report against the project instructions.
-He explored and preprocessed the dataset, found the Course~171 missing-data issue and the feature-timing question, and defined the engineered features and the three-class split.
-He wrote the Dataset, Features and Inputs, and Progress sections, as well as the progress report's Feedback and Plans section, reviewed citations, and reviewed the full report.
+Jack set up the LaTeX report and planned the structure of the final report against the project instructions. He explored and preprocessed the dataset, found the Course~171 missing-data issue and the feature-timing question, and defined the engineered features and the three-class split. He wrote the Dataset, Features and Inputs, and Progress sections, as well as the progress report's Feedback and Plans section, reviewed citations, and reviewed the full report.
 
 Vikash wrote and updated the Introduction, Related Work, and Evaluation sections. He also worked on the ML pipeline and proofread the final report.
 
