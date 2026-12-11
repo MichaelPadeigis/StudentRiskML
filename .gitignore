@@ -25,3 +25,6 @@ Final_Report/final_report.pdf
 
 # Python caches
 __pycache__/
+
+# Submission zip (build with make_submission.py)
+Group13_Final_Submission.zip
