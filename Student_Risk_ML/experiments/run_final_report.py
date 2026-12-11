@@ -10,8 +10,8 @@ from sklearn.metrics import (
 from sklearn.model_selection import cross_validate, cross_val_predict, cross_val_score
 
 from common import (
-    DATA, FEATURE_GROUPS, MODELS, TIMINGS, add_engineered, build_pipeline, cv_folds, feature_sets,
-    load_three_class, out_dir, read_dataset, save_json,
+    DATA, FEATURE_GROUPS, MODELS, ROOT, TIMINGS, add_engineered, build_pipeline, cv_folds, feature_sets,
+    load_three_class, read_dataset, save_json,
 )
 
 
@@ -164,7 +164,8 @@ def analyze_errors(predictions, output):
 
 
 def main():
-    output = out_dir('final_report')
+    output = ROOT / 'outputs' / 'resultsfinal'
+    output.mkdir(parents=True, exist_ok=True)
     print(f'Writing report results to {output}', flush=True)
     binary, cutoffs, predictions = compare_binary()
     pd.DataFrame(binary).to_csv(output / 'binary_model_comparison.csv', index=False)
