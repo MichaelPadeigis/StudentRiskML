@@ -407,11 +407,7 @@ We also tested whether the models could predict Enrolled as a third outcome. We 
 % =====================================================================
 \copynote{Progress Report \S6 Results and Evaluation, protocol paragraphs and existing test numbers (now in Table~\ref{tab:results}). The numbers are from the old 24-feature enrollment model.}
 
-We split the 3,630 students with known outcomes into 2,904 training examples (80\%) and 726 test examples (20\%). We compared the four models using stratified five fold cross-validation within the training set. For each feature set, we selected the model with the highest mean validation ROC-AUC, trained it on all 2,904 training examples, and evaluated it on the test set. Logistic regression had the highest mean validation ROC-AUC at enrollment (0.848), and the SVM had the highest after the first semester (0.934).
-
-\todo{OLD RESULTS, NOT CURRENT: the model choices and CV scores in this paragraph (0.848, 0.934) come from the progress report's 24-feature enrollment model. (Vikash) Update them after Michael reruns \texttt{train.py} with the 26-feature enrollment set.}
-
-We treated dropout as the positive class. We used ROC-AUC to measure how well each model ranked dropout cases above graduates across decision thresholds. We used a dropout probability cutoff of 0.50 to calculate accuracy, precision, recall, and F1.
+We used a stratified 80/20 split with seed 42. For both prediction times, we compared models and settings by mean ROC-AUC across five stratified training folds. We refit the selected models on the full training set and scored them on the held-out test set. The three-class experiment kept the binary split and divided the Enrolled records separately.
 
 \begin{table}[t]
   \centering
@@ -432,6 +428,8 @@ We treated dropout as the positive class. We used ROC-AUC to measure how well ea
   }
 \end{table}
 
+Dropout was the positive class. ROC-AUC measures how well the models rank dropout risk. The other binary metrics use a cutoff of 0.50.
+
 \begin{table*}[t]
   \centering
   \small
@@ -440,25 +438,22 @@ We treated dropout as the positive class. We used ROC-AUC to measure how well ea
     \textbf{Prediction time} & \textbf{Model} & \textbf{ROC-AUC} & \textbf{Recall} & \textbf{Precision} & \textbf{F1} & \textbf{Accuracy} \\
     \hline
     any & Majority baseline & 0.500 & 0.000 & -- & 0.000 & 0.609 \\
-    Enrollment & Logistic regression (progress report) & 0.855 & 0.775 & 0.673 & 0.720 & 0.764 \\
-    After sem.\ 1 & SVM (progress report) & 0.956 & 0.887 & 0.890 & 0.889 & 0.913 \\
+    Enrollment & Logistic regression, 26 features, original & 0.861 & 0.761 & 0.701 & 0.730 & 0.780 \\
+    After sem.\ 1 & SVM, 30 features, original & 0.956 & 0.887 & 0.890 & 0.889 & 0.913 \\
     \hline
-    Enrollment & \todo{tuned model} & & & & & \\
-    After sem.\ 1 & \todo{tuned model} & & & & & \\
-    After sem.\ 1 & \todo{tuned model + tuned cutoff} & & & & & \\
+    Enrollment & Logistic regression, tuned & 0.862 & 0.768 & 0.696 & 0.730 & 0.778 \\
+    After sem.\ 1 & SVM, tuned & 0.958 & 0.884 & 0.881 & 0.882 & 0.908 \\
     \hline
   \end{tabular}
   \caption{\label{tab:results}
-    Held-out test results (726 students, dropout = positive class, cutoff 0.50 unless stated). Top block copied from the progress report; bottom block to be filled in from the experiments. \todo{OLD RESULTS in the top block (24-feature enrollment model). Keep them as the progress-report reference, but the current models go in the bottom block; state there whether they use the engineered features.}
+    Held-out test results (726 students, dropout = positive class, cutoff 0.50).
   }
 \end{table*}
 
-The baseline classified all 442 graduates correctly and missed all 284 dropout cases, showing why we looked at recall alongside accuracy. The enrollment model identified 220 dropout cases, while the first-semester model identified 252.
-\todo{OLD RESULTS, NOT CURRENT: 220 and 252 come from the progress-report models. Update after the rerun.}
+The progress report metrics remained useful together. The majority baseline reached 60.9\% accuracy while missing all 284 dropouts, and ROC-AUC alone could not show how many students would be flagged at 0.50. Tuning improved ranking slightly, with mixed results at that cutoff. Section 7 uses the original settings for the main comparison.
 
-\todo{Three-class results: macro-F1 and per-class recall (exp5), compared with the binary setup, and with prior published results on this dataset if available.}
+For the three-class task, we added macro F1 to give each class equal weight. Test macro F1 was 0.560 at enrollment and 0.662 after semester one. Enrolled recall was 50.3\% and 55.3\%, respectively.
 
-\todo{Metrics adequacy: were the progress-report metrics enough? Discuss: accuracy is misleading at 61\% majority; ROC-AUC ignores the operating point; PR-AUC / average precision suits the minority class; macro-F1 for 3-class; possibly calibration (Brier score is already saved in \texttt{metrics.json}).}
 
 % =====================================================================
 \section{Progress}\label{sec:progress}
