@@ -16,7 +16,7 @@ On a new Windows PC, run `setup_windows.bat` first.
 - `outputs/`: models, results, and plots
 - `test_pipeline.py`: tests
 
-Models are already trained. Test accuracy: 76.4% at enrollment and 91.3% after first semester.
+Models are already trained. Test accuracy: 78.0% at enrollment and 91.3% after first semester.
 
 To retrain:
 
