@@ -319,9 +319,11 @@ The comparison between the enrollment and after-first-semester sets (Section~\re
 % controlled comparison, threshold tuning, three-class model.
 % =====================================================================
 
+\section{Implementation}\label{sec:implementation}
+
 We trained four models to predict whether a student would drop out or graduate. We left out 794 students who were still enrolled because their final outcomes were unknown. We split the remaining 3,630 records into 2,904 for training and 726 for testing. We used seed 42 and kept the proportions of dropouts and graduates similar in both sets.
 
-All four models gave more weight to dropout cases because they were less common. For each categorical feature, we filled missing values with the most common category, then gave each category its own yes or no column. For numeric features we filled missing values with the median and scaled the values to make their ranges comparable. We used only the training portion of each fold to learn these settings.
+All four models gave more weight to dropout cases because they were less common. For each categorical feature, we filled missing values with the most common category, then gave each category its own yes or no column. We filled missing values with the median and scaled the values to make their ranges comparable. We used only the training portion of each fold to learn these settings.
 
 \begin{table*}[t]
 \centering
@@ -330,23 +332,23 @@ All four models gave more weight to dropout cases because they were less common.
 \renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
 \hline
-\textbf{Model} & \textbf{How we trained it} \\
+\textbf{Model} & \textbf{How we trained it with the original settings} \\
 \hline
 Logistic regression & Used L-BFGS to minimize weighted logistic loss. L2 regularization penalized large weights. We set C to 1 and allowed up to 3,000 iterations. \\
-Decision tree & Choose splits that reduce weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf. \\
-Random forest & Averaged the probabilities from 200 trees. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
+Decision tree & Chose splits that reduced weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf \\
+Random forest & Averaged probabilities from 200 trees. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
 Support vector machine & Used LIBSVM to find a boundary between the classes while penalizing margin violations. The RBF kernel allowed a curved boundary. We set C to 1 and gamma to scale and enabled probability estimates for the binary task. \\
 \hline
 \end{tabular}
 \end{table*}
 
-We compared the models using average ROC-AUC across five validation folds within the training set. We kept the model settings fixed and retrained the winners on the full training set. Logistic regression led at enrollment with a validation ROC-AUC of 0.854 compared with 0.819 for the decision tree. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy, respectively
+We compared the models using average ROC-AUC across five validation folds within the training set and retrained the winners on the full training set. With the original settings, logistic regression led at enrollment with a validation ROC-AUC of 0.854, compared with 0.819 for the decision tree. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy.
 
 \label{sec:controlled}
 
-We tested each model on the same students using three sets of inputs. The first used 24 enrollment features. The second added two first semester fields, units credited and units enrolled. We treated these as potentially available at registration. The third set added approvals, evaluations, grade, and units without evaluations, for a total of 30 features.
+We tested each model on the same students using three sets of inputs. The first used 24 enrollment features. The second added two first semester fields, units credited and units enrolled. We treated these as potentially available at registration, although the dataset documentation groups them with end of semester data. The third set added approvals, evaluations, grade, and units without evaluations, for a total of 30 features
 
-Each cell shows test ROC-AUC , dropout recall and dropout F1. We used a probability cutoff of 0.50 for recall and F1.
+Each cell shows test ROC-AUC / dropout recall / dropout F1 with the original settings. We used a probability cutoff of 0.50 for recall  and F1.
 
 \begin{table*}[t]
 \centering
@@ -365,11 +367,30 @@ SVM & 0.867 / 0.687 / 0.716 & 0.877 / 0.676 / 0.722 & 0.956 / 0.887 / 0.889 \\
 \end{tabular}
 \end{table*}
 
-Adding the two registration fields raised ROC-AUC by 0.006 to 0.016, but all four models had fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM's validation ROC-AUC from 0.934 to 0.847.
+Adding the two registration fields raised ROC-AUC by 0.006 to 0.016but all four models detected fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM’s validation ROC-AUC from 0.934 to 0.847.
 
-We also tested four added features. Two marked whether a student had no units recorded or had units recorded but passed none. The other two divided units passed by units enrolled and by the number of evaluations. With these inputs, validation ROC-AUC changed from 0.9340 to 0.9338 and F1 from 0.8449 to 0.8440.
+We also tested four added features. Two marked whether a student had no units recorded or had units recorded but passed none. The other two divided units passed by units enrolled and by the number of evaluations. Validation ROC-AUC changed from 0.9340 to 0.9338 and F1 from 0.8449 to 0.8440.
 
-Using predictions from the validation folds, we chose the lowest cutoff that kept precision within five percentage points of 0.50. The cutoffs were 0.426 at enrollment and 0.372 after semester one. Section 7 shows how those cutoffs performed on the test set.
+We used grid search to test different settings for each model on the same five training folds. We chose settings by average validation ROC-AUC and evaluated the selected models on the test set. We varied regularization for logistic regression, depth and leaf size for the decision tree, tree count, depth and feature sampling for the random forest, and C and gamma for the SVM.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.35\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
+\hline
+\textbf{Selected model and tuned settings} & \textbf{Validation ROC-AUC, original to tuned} & \textbf{Test ROC-AUC, original to tuned} & \textbf{Test F1, original to tuned} \\
+\hline
+Enrollment logistic regression, C = 0.1 & 0.8536 to 0.8554 & 0.8610 to 0.8622 & 0.7297 to 0.7303 \\
+Semester one SVM, C = 10 and gamma = 0.01 & 0.9340 to 0.9345 & 0.9564 to 0.9578 & 0.8889 to 0.8823 \\
+\hline
+\end{tabular}
+\end{table*}
+
+The same two model types came out on top. Tuning improved ROC-AUC slightly, while the original settings remained at the 0.50 cutoff. We use the original settings for the main error analysis in Section 7 and compare the tuned results.
+
+For the models with original settings we used predictions from the validation folds to choose the lowest cutoff whose precision was at most five percentage points below its precision at 0.50. The cutoffs were 0.426 at enrollment and 0.372 after semester one. Section 7 shows how those cutoffs performed on the test set.
 
 We also tested whether the models could predict Enrolled as a third outcome. We kept the original split and divided the Enrolled records separately, giving us 3,539 training records and 885 test records. We kept the same preprocessing and balanced class weights. We selected models by macro F1, which gives each outcome equal weight. The enrollment SVM scored 0.560 on the test set, and the semester one random forest scored 0.662.
 
@@ -505,7 +526,7 @@ We kept class-weighted training throughout.
 % Supporting analysis: exp6_error_analysis.py
 % =====================================================================
 
-We compared the predictions of the enrollment logistic regression and the semester one SVM for the same 726 test students. At a cutoff of 0.50 we counted missed dropouts and graduates incorrectly flagged as dropouts. We also looked at the most confident wrong predictions and checked whether errors were more common in particular groups
+We compared predictions for the same 726 test students using the enrollment logistic regression with 26 features and the semester one SVM with 30 features. Both models used the original settings. At a cutoff of 0.50, we counted missed dropouts and graduates incorrectly flagged as dropouts. We also looked at the most confident wrong predictions and checked whether errors were more common in particular groups.
 
 \begin{table*}[t]
 \centering
@@ -522,9 +543,13 @@ Semester one SVM & 411 & 31 & 32 & 252 & 89.0\% & 88.7\% \\
 \end{tabular}
 \end{table*}
 
-Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one and 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records the semester model's ROC-AUC dropped by 0.217. This shows how much the model relied on that feature to rank students by risk.
+Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one, 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records, the semester model’s ROC-AUC dropped by 0.217. This shows how much the model relied on that feature to rank students by risk
 
-Lowering the cutoff at enrollment caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The drop after semester one exceeded the five percentage points allowed during validation. Catching more dropouts came with more follow up work for staff
+At 0.50, tuning the enrollment model caught 2 more dropouts and flagged 3 more graduates. Tuning the semester model caught 1 fewer dropout and flagged 3 more graduates. Both models ranked cases slightly better after tuning but the flags at 0.50 showed mixed results.
+
+Lowering the cutoff on the original enrollment model caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff on the original model caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The drop after semester one exceeded the five percentage points allowed.
+
+\subsection*{7.2 Confident errors and subgroup patterns}
 
 \begin{table*}[t]
 \centering
@@ -544,7 +569,7 @@ Semester one & Graduate & 0.961 & Course 171, with zero enrolled units and zero 
 \end{tabular}
 \end{table*}
 
-All 180 students with zero enrolled units and zero evaluations in both semesters were in Course 171. This group included 77 dropouts, 75 graduates, and 28 students who were still enrolled. The mix of outcomes suggests that the zeros could reflect possible missing academic records. The semester model caught 13 of 14 dropouts and flagged 8 of 20 graduates. It incorrectly flagged 40.0\% of graduates in this group compared with 5.5\% of graduates with units recorded. The feature comparison looked at overall performance, so the effect of the added indicators on this group remains unknown.
+All 180 students with zero enrolled units and zero evaluations in both semesters were in the Animation and Multimedia Design program (course code 171). This group included 77 dropouts, 75 graduates, and 28 students who were still enrolled. The mix of outcomes suggests that the zeros could be caused by missing academic records. Among test students with this pattern, the semester model caught 13 of 14 dropouts and flagged 8 of 20 graduates. It incorrectly flagged 40.0\% of graduates in this group, compared with 5.5\% of graduates with units recorded. The feature comparison looked at overall performance so the effect of the added indicators on this group remains unknown.
 
 \begin{table*}[t]
 \centering
@@ -570,11 +595,11 @@ Other marital status codes & 1/16 & 5/15 & 2/16 & 4/15 \\
 \end{tabular}
 \end{table*}
 
-At enrollment, the model missed 33.1\% of dropouts in gender category 0 and 16.2\% in category 1. After semester one these rates fell to 14.6\% and 8.4\%. The semester model also missed a larger share of dropouts aged 20 or younger than those over 30. Several nationality and marital status groups were small so a single error could change their rates by a lot.
+At enrollment, the model missed 33.1\% of dropouts in gender category 0 and 16.2\% in category 1. After semester one, these rates fell to 14.6\% and 8.4\%. The semester model also missed a larger share of dropouts aged 20 or younger than those over 30. Several nationality and marital status groups were small a single error could change their rates by alot.
 
-In the three class task, the enrollment model correctly identified 80 of 159 Enrolled students. The semester model identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated. Dates and longer follow up we could possibly estimate the chance of dropping out within a set period while accounting for students whose outcomes were still not known.
+In the three class task, the enrollment model correctly identified 80 of 159 Enrolled students. The semester model identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated, respectively. With dates and longer follow up, we could estimate the chance of dropping out within a set period while accounting for students whose outcomes were still unknown.
 
-For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when the semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps are consistent and confirm that each input is available at prediction time, and choose a cutoff that fits the number of students staff can contact.
+For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps persist and confirm that each input is available at prediction time, and choose a cutoff that fits the number of students staff can contact.
 
 
 % \section*{Limitations}
