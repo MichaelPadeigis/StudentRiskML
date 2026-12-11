@@ -1,0 +1,38 @@
+{
+  "enrollment": {
+    "logistic_regression": {
+      "C": 0.1
+    },
+    "decision_tree": {
+      "max_depth": 7,
+      "min_samples_leaf": 15
+    },
+    "random_forest": {
+      "max_depth": null,
+      "max_features": "sqrt",
+      "n_estimators": 500
+    },
+    "svm": {
+      "C": 1,
+      "gamma": "scale"
+    }
+  },
+  "after_first_semester": {
+    "logistic_regression": {
+      "C": 0.1
+    },
+    "decision_tree": {
+      "max_depth": 7,
+      "min_samples_leaf": 30
+    },
+    "random_forest": {
+      "max_depth": 20,
+      "max_features": 0.5,
+      "n_estimators": 500
+    },
+    "svm": {
+      "C": 10,
+      "gamma": 0.01
+    }
+  }
+}

@@ -8,7 +8,7 @@
     "excluded_enrolled": 794,
     "train_rows": 2904,
     "test_rows": 726,
-    "feature_count": 24,
+    "feature_count": 26,
     "features": [
       "Marital status",
       "Application mode",
@@ -31,6 +31,8 @@
       "Scholarship holder",
       "Age at enrollment",
       "International",
+      "Curricular units 1st sem (credited)",
+      "Curricular units 1st sem (enrolled)",
       "Unemployment rate",
       "Inflation rate",
       "GDP"
@@ -38,21 +40,21 @@
     "dropout_count": 1421,
     "graduate_count": 2209,
     "test_dropout_count": 284,
-    "test_accuracy": 0.7644628099173554,
-    "test_precision": 0.672782874617737,
-    "test_recall": 0.7746478873239436,
-    "test_f1": 0.7201309328968903,
-    "test_roc_auc": 0.8549088649544325,
-    "test_average_precision": 0.8219392933507443,
-    "test_brier_score": 0.15709726946534,
+    "test_accuracy": 0.7796143250688705,
+    "test_precision": 0.7012987012987013,
+    "test_recall": 0.7605633802816901,
+    "test_f1": 0.7297297297297297,
+    "test_roc_auc": 0.8609871901089796,
+    "test_average_precision": 0.8311435678000584,
+    "test_brier_score": 0.15169778528808162,
     "test_confusion_matrix": [
       [
-        335,
-        107
+        350,
+        92
       ],
       [
-        64,
-        220
+        68,
+        216
       ]
     ],
     "binary_threshold": 0.5,
@@ -113,7 +115,7 @@
     "test_f1": 0.8888888888888888,
     "test_roc_auc": 0.9564160984003569,
     "test_average_precision": 0.9501481165499197,
-    "test_brier_score": 0.07375918003245106,
+    "test_brier_score": 0.07375918003245108,
     "test_confusion_matrix": [
       [
         411,

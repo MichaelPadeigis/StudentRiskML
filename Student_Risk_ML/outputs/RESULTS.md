@@ -7,7 +7,7 @@ All test results are for the selected model evaluated once on the held-out test 
 
 | Prediction time | Chosen model | Features | Test ROC-AUC | Test recall | Test precision | Test F1 | Test accuracy |
 |---|---|---:|---:|---:|---:|---:|---:|
-| enrollment | logistic_regression | 24 | 0.855 | 0.775 | 0.673 | 0.720 | 0.764 |
+| enrollment | logistic_regression | 26 | 0.861 | 0.761 | 0.701 | 0.730 | 0.780 |
 | after first semester | svm | 30 | 0.956 | 0.887 | 0.890 | 0.889 | 0.913 |
 
 The cutoff for predicting dropout is 0.50. Risk labels are display categories using
