@@ -1,26 +1,18 @@
 # Final-report experiments
 
-These are stubs for the follow-up work promised in the progress report. Each script:
+| Script | What it does | Writes to | Report sections |
+|---|---|---|---|
+| `run_final_report.py` | All four models on the 24-, 26- and 30-feature sets; cutoff tuning; engineered features and group ablation; three-class model; error analysis (paired errors, confident errors, subgroups, Course 171) | `outputs/resultsfinal/` (see the handoff note on the folder name) | 3.1–3.2, 4.1–4.2, 4.4–4.5, 5, 7 |
+| `exp2_hyperparameter_tuning.py` | Grid search on the training folds; original vs. tuned selected models | `outputs/experiments/exp2_hyperparameter_tuning/` | 4.3, Table of results in 5 |
+| `common.py` | Shared split, CV folds, feature sets, engineered features, three-class split | – | – |
 
-- reuses `train.py` (through `common.py`), with the **same 80/20 split, seed 42 and 5-fold CV** as the progress report, so the numbers stay comparable;
-- writes to `outputs/experiments/<script name>/`;
-- stops at a `NotImplementedError` where the work begins, and has `# TODO` comments describing each step.
+Both scripts reuse `train.py` through `common.py`: the same 80/20 split, seed 42 and 5-fold stratified CV as the progress report. Every choice (model, settings, cutoff, features) is made on the training folds, and the test set is scored once.
 
 Run them from the `Student_Risk_ML` folder:
 
 ```powershell
-.\.venv\Scripts\python.exe experiments\exp1_controlled_comparison.py
+.\.venv\Scripts\python.exe experiments\run_final_report.py
+.\.venv\Scripts\python.exe experiments\exp2_hyperparameter_tuning.py
 ```
 
-| Script | What it does | Report section |
-|---|---|---|
-| `exp1_controlled_comparison.py` | All 4 models × both feature sets, identical settings | Implementation 4.2 |
-| `exp2_hyperparameter_tuning.py` | GridSearchCV on the training folds | Implementation 4.1 |
-| `exp3_threshold_tuning.py` | Choose the cutoff from out-of-fold predictions, PR curves | Implementation 4.3 / Evaluation |
-| `exp4_features_ablation.py` | Zero-approved-units indicator + leave-one-group-out ablation | Features 3.1–3.2 |
-| `exp5_three_class.py` | Dropout / Enrolled / Graduate, macro-F1 | Implementation 4.4 / Evaluation |
-| `exp6_error_analysis.py` | High-error cases, errors by subgroup, enrollment vs. semester-1 comparison | Error Analysis |
-
-Rule: **only score on the test set once, for the final chosen setting.** Make every decision (model, hyperparameters, cutoff, features) from the CV folds on the training set.
-
-Copy any figure that goes into the report into `../Final_Report/figures/`.
+The earlier `exp1`, `exp3`–`exp6` stubs were folded into `run_final_report.py` and `common.py` on Dec 10.

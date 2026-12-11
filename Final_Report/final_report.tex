@@ -191,7 +191,7 @@ The three-class experiment adds the Enrolled students back (Section~\ref{sec:dat
 We kept the zero-grade students and the older students.
 Both are real records, and the zero-grade group carries a strong dropout signal.
 We also kept the Course~171 students.
-Their background and admission features are still valid, and we flag their missing academic data instead of dropping them (Section~\ref{sec:engineered}).
+Their background and admission features are still valid, so we keep them and look at their errors separately (Section~\ref{sec:error}).
 No rows were removed.
 We split the data 80/20 into training and test sets, stratified by class.
 Any scaling or encoding was fit on the training set only, to avoid leaking test data.
@@ -218,7 +218,8 @@ Units credited and units enrolled are set when a student registers, so we moved 
 The dataset documentation lists them with end-of-semester data, so we also report the enrollment model without them.
 
 \textbf{Derived features.}
-We added four features computed from first-semester records, including a flag for the Course~171 students (Section~\ref{sec:engineered}).
+We tested four features computed from first-semester records, including a flag for the Course~171 students (Section~\ref{sec:engineered}).
+They did not improve the model, so the final models do not use them.
 
 No rows in the binary dataset were added, removed or relabelled.
 The only new rows are the Enrolled students in the three-class version.
@@ -271,7 +272,7 @@ A linear model or an RBF kernel reads every 0 as an extremely low grade.
 That distorts the fit for everyone else and makes the missing records look like failures.
 A tree can already split at 0, so the features below add no new information for it.
 What they change is how linear and kernel models see the zeros.
-We add four features to the after-first-semester set:
+We tested four features on the after-first-semester set:
 
 \begin{itemize}
   \item \textbf{No-units flag:} 1 if the student enrolled in no first-semester units (the 180 Course~171 students).
@@ -291,21 +292,50 @@ The exam success rate is also undefined for 169 more students who enrolled but s
 We leave these values missing and let the pipeline's median imputer fill them, fitted on the training folds only.
 The two flags tell the model why a value is missing.
 
-\todo{Results (exp4, Part A): CV and test ROC-AUC / F1 with and without these four features, same model. Say which models gained (expected: logistic regression and SVM more than the tree models, since trees can already split at 0).}
-
-\todo{Whether the final models in Section~\ref{sec:implementation} and Table~\ref{tab:results} use these features is subject to the exp4 result: keep them only if they improve validation ROC-AUC. Once exp4 is run, state the decision here and in Section~\ref{sec:implementation}.}
+We added the four features to the after-first-semester SVM and compared it with the same model without them, on the same five training folds.
+Validation ROC-AUC went from 0.9340 to 0.9338, and F1 from 0.845 to 0.844.
+So the features added nothing, and the final models do not use them.
+The raw approved and evaluated counts likely already carry the same information for the SVM.
+We only tested the SVM, and only overall.
+We did not check whether the no-units flag reduces false alarms for the Course~171 students in particular (Section~\ref{sec:error}).
 
 \subsection{Feature Ablations}\label{sec:ablations}
 
 To see which inputs matter most, we change the after-first-semester set one group at a time.
 We use the five groups in Table~\ref{tab:feature-groups}, where the academic group means first-semester fields only.
-If the engineered features are kept (Section~\ref{sec:engineered}), they form a sixth group.
-In each run we remove one group, retrain the same model on the same folds, and record the drop in mean validation ROC-AUC.
+In each run we remove one group, retrain the SVM with its original settings on the same five folds, and record the drop in mean validation ROC-AUC.
 A big drop means the group carries information the others cannot replace.
-We also train each group on its own to see how far it gets alone.
 The comparison between the enrollment and after-first-semester sets (Section~\ref{sec:controlled}) is the same idea at a coarser level.
 
-\todo{Results (exp4, Part B): table of groups vs.\ CV ROC-AUC when removed / used alone. Expected from related work: academic group dominates; macroeconomic group near zero, since it acts only as a cohort marker (Section~\ref{sec:dataset}).}
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lrrr}
+    \hline
+    \textbf{Removed group} & \textbf{ROC-AUC} & \textbf{Drop} & \textbf{F1} \\
+    \hline
+    None (all 30 features) & 0.934 & -- & 0.845 \\
+    First-semester academic & 0.847 & 0.087 & 0.716 \\
+    Socioeconomic & 0.916 & 0.018 & 0.812 \\
+    Admission & 0.928 & 0.006 & 0.835 \\
+    Demographic & 0.931 & 0.003 & 0.837 \\
+    Macroeconomic & 0.931 & 0.003 & 0.842 \\
+    \hline
+  \end{tabular}
+  \caption{\label{tab:ablation}
+    Feature-group ablation for the after-first-semester SVM. Mean validation ROC-AUC and F1 over five training folds.
+  }
+\end{table}
+
+Table~\ref{tab:ablation} shows the results.
+First-semester results matter most by far.
+Removing them costs 0.087, which is about the same as the gap between the two prediction times.
+The socioeconomic group comes next, at 0.018.
+It holds tuition status, debt and scholarship. Tuition status was also the second most important single feature after units approved in the permutation importance from \texttt{train.py}.
+Removing the demographic or macroeconomic group costs only 0.003.
+So the model's ranking depends very little on age, gender, nationality or marital status.
+This does not mean its errors are spread evenly across those groups, which we check in Section~\ref{sec:error}.
+We did not train each group on its own, as we first planned.
 
 % =====================================================================
 \section{Implementation}\label{sec:implementation}
@@ -319,7 +349,7 @@ The comparison between the enrollment and after-first-semester sets (Section~\re
 % controlled comparison, threshold tuning, three-class model.
 % =====================================================================
 
-\section{Implementation}\label{sec:implementation}
+\subsection{Models and Baselines}
 
 We trained four models to predict whether a student would drop out or graduate. We left out 794 students who were still enrolled because their final outcomes were unknown. We split the remaining 3,630 records into 2,904 for training and 726 for testing. We used seed 42 and kept the proportions of dropouts and graduates similar in both sets.
 
@@ -335,20 +365,24 @@ All four models gave more weight to dropout cases because they were less common.
 \textbf{Model} & \textbf{How we trained it with the original settings} \\
 \hline
 Logistic regression & Used L-BFGS to minimize weighted logistic loss. L2 regularization penalized large weights. We set C to 1 and allowed up to 3,000 iterations. \\
-Decision tree & Chose splits that reduced weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf \\
+Decision tree & Chose splits that reduced weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf. \\
 Random forest & Averaged probabilities from 200 trees. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
 Support vector machine & Used LIBSVM to find a boundary between the classes while penalizing margin violations. The RBF kernel allowed a curved boundary. We set C to 1 and gamma to scale and enabled probability estimates for the binary task. \\
 \hline
 \end{tabular}
+\caption{\label{tab:models}
+  The four models and their original settings. All four used balanced class weights.
+}
 \end{table*}
 
-We compared the models using average ROC-AUC across five validation folds within the training set and retrained the winners on the full training set. With the original settings, logistic regression led at enrollment with a validation ROC-AUC of 0.854, compared with 0.819 for the decision tree. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy.
+Table~\ref{tab:models} lists the models.
+We compared the models using average ROC-AUC across five validation folds within the training set and retrained the winners on the full training set. With the original settings, logistic regression led at enrollment with a validation ROC-AUC of 0.854. The SVM (0.853) and random forest (0.852) were nearly tied with it, and the decision tree trailed at 0.819. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy.
 
-\label{sec:controlled}
+\subsection{Controlled Comparison Across Feature Sets}\label{sec:controlled}
 
-We tested each model on the same students using three sets of inputs. The first used 24 enrollment features. The second added two first semester fields, units credited and units enrolled. We treated these as potentially available at registration, although the dataset documentation groups them with end of semester data. The third set added approvals, evaluations, grade, and units without evaluations, for a total of 30 features
+We tested each model on the same students using three sets of inputs. The first used 24 enrollment features. The second added two first semester fields, units credited and units enrolled. We treated these as potentially available at registration, although the dataset documentation groups them with end of semester data. The third set added approvals, evaluations, grade, and units without evaluations, for a total of 30 features.
 
-Each cell shows test ROC-AUC / dropout recall / dropout F1 with the original settings. We used a probability cutoff of 0.50 for recall  and F1.
+Table~\ref{tab:controlled} shows the results with the original settings.
 
 \begin{table*}[t]
 \centering
@@ -365,11 +399,16 @@ Random forest & 0.857 / 0.789 / 0.729 & 0.865 / 0.768 / 0.729 & 0.945 / 0.873 / 
 SVM & 0.867 / 0.687 / 0.716 & 0.877 / 0.676 / 0.722 & 0.956 / 0.887 / 0.889 \\
 \hline
 \end{tabular}
+\caption{\label{tab:controlled}
+  Each model on the same 726 test students with three feature sets. Each cell shows test ROC-AUC / dropout recall / dropout F1, with recall and F1 at a cutoff of 0.50.
+}
 \end{table*}
 
-Adding the two registration fields raised ROC-AUC by 0.006 to 0.016but all four models detected fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM’s validation ROC-AUC from 0.934 to 0.847.
+Adding the two registration fields raised ROC-AUC by 0.006 to 0.016, but all four models detected fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM’s validation ROC-AUC from 0.934 to 0.847.
 
 We also tested four added features. Two marked whether a student had no units recorded or had units recorded but passed none. The other two divided units passed by units enrolled and by the number of evaluations. Validation ROC-AUC changed from 0.9340 to 0.9338 and F1 from 0.8449 to 0.8440.
+
+\subsection{Hyperparameter Tuning}\label{sec:tuning}
 
 We used grid search to test different settings for each model on the same five training folds. We chose settings by average validation ROC-AUC and evaluated the selected models on the test set. We varied regularization for logistic regression, depth and leaf size for the decision tree, tree count, depth and feature sampling for the random forest, and C and gamma for the SVM.
 
@@ -386,11 +425,18 @@ Enrollment logistic regression, C = 0.1 & 0.8536 to 0.8554 & 0.8610 to 0.8622 & 
 Semester one SVM, C = 10 and gamma = 0.01 & 0.9340 to 0.9345 & 0.9564 to 0.9578 & 0.8889 to 0.8823 \\
 \hline
 \end{tabular}
+\caption{\label{tab:tuning}
+  Effect of grid-search tuning on the selected model at each prediction time. Test F1 uses a cutoff of 0.50.
+}
 \end{table*}
 
-The same two model types came out on top. Tuning improved ROC-AUC slightly, while the original settings remained at the 0.50 cutoff. We use the original settings for the main error analysis in Section 7 and compare the tuned results.
+The same two model types came out on top (Table~\ref{tab:tuning}). Tuning improved ROC-AUC only slightly, and the tuned SVM had a lower test F1 at the 0.50 cutoff. So we use the original settings for the main error analysis in Section~\ref{sec:error} and compare the tuned results there.
 
-For the models with original settings we used predictions from the validation folds to choose the lowest cutoff whose precision was at most five percentage points below its precision at 0.50. The cutoffs were 0.426 at enrollment and 0.372 after semester one. Section 7 shows how those cutoffs performed on the test set.
+\subsection{Decision Threshold}\label{sec:threshold}
+
+For the models with original settings we used predictions from the validation folds to choose the lowest cutoff whose precision was at most five percentage points below its precision at 0.50. The cutoffs were 0.426 at enrollment and 0.372 after semester one. Section~\ref{sec:error} shows how those cutoffs performed on the test set.
+
+\subsection{Three-Class Model}\label{sec:threeclass}
 
 We also tested whether the models could predict Enrolled as a third outcome. We kept the original split and divided the Enrolled records separately, giving us 3,539 training records and 885 test records. We kept the same preprocessing and balanced class weights. We selected models by macro F1, which gives each outcome equal weight. The enrollment SVM scored 0.560 on the test set, and the semester one random forest scored 0.662.
 
@@ -405,7 +451,7 @@ We also tested whether the models could predict Enrolled as a third outcome. We 
 % split and protocol paragraphs, plus the existing numbers (moved into
 % Table 2). NEW: split table, metrics-adequacy discussion, new results.
 % =====================================================================
-\copynote{Progress Report \S6 Results and Evaluation, protocol paragraphs and existing test numbers (now in Table~\ref{tab:results}). The numbers are from the old 24-feature enrollment model.}
+\copynote{Progress Report \S6 Results and Evaluation; rewritten with the final results.}
 
 We used a stratified 80/20 split with seed 42. For both prediction times, we compared models and settings by mean ROC-AUC across five stratified training folds. We refit the selected models on the full training set and scored them on the held-out test set. The three-class experiment kept the binary split and divided the Enrolled records separately.
 
@@ -450,7 +496,7 @@ Dropout was the positive class. ROC-AUC measures how well the models rank dropou
   }
 \end{table*}
 
-The progress report metrics remained useful together. The majority baseline reached 60.9\% accuracy while missing all 284 dropouts, and ROC-AUC alone could not show how many students would be flagged at 0.50. Tuning improved ranking slightly, with mixed results at that cutoff. Section 7 uses the original settings for the main comparison.
+The progress report metrics remained useful together. The majority baseline reached 60.9\% accuracy while missing all 284 dropouts, and ROC-AUC alone could not show how many students would be flagged at 0.50. Tuning improved ranking slightly, with mixed results at that cutoff. Section~\ref{sec:error} uses the original settings for the main comparison.
 
 For the three-class task, we added macro F1 to give each class equal weight. Test macro F1 was 0.560 at enrollment and 0.662 after semester one. Enrolled recall was 50.3\% and 55.3\%, respectively.
 
@@ -477,21 +523,32 @@ It also asked us to include the dataset, code and supporting results, which we h
 We made these two items our top priorities.
 
 \begin{itemize}
-  \item \textbf{Controlled comparison (same algorithm, both feature sets):} \todo{status and outcome, exp1. Top priority per feedback.}
-  \item \textbf{Decision cutoff tuning and precision--recall curves:} \todo{status and outcome, exp3. Top priority per feedback; report the false-positive trade-off.}
+  \item \textbf{Controlled comparison (same algorithm, both feature sets):} Completed.
+    We trained all four models on the 24-, 26- and 30-feature sets with the same settings and the same split (Section~\ref{sec:controlled}).
+    First-semester results raised test ROC-AUC by 0.080 to 0.091 for every model.
+    So the gain comes from the data, not from switching from logistic regression to an SVM.
+  \item \textbf{Decision cutoff tuning:} Completed.
+    We chose a lower cutoff for each model from training-fold predictions: 0.43 at enrollment and 0.37 after the first semester (Section~\ref{sec:threshold}).
+    On the test set this caught 14 and 7 more dropouts, at the cost of 30 and 28 more false alarms (Section~\ref{sec:error}).
+    We report these counts instead of the precision--recall curves we planned.
   \item \textbf{Enrolled class (three-class setup):} Completed.
     We did not draw a new split.
     Instead, we added the Enrolled students to the existing binary split (Section~\ref{sec:data-changes}).
     Both test sets contain the same 726 resolved students, and the three-class test set adds 159 Enrolled students.
-    \todo{outcome, exp5: macro-F1, per-class recall, what the exclusion cost.}
-  \item \textbf{Hyperparameter tuning with cross-validation:} \todo{status and outcome, exp2.}
+    Macro-F1 was 0.560 at enrollment and 0.662 after the first semester (Section~\ref{sec:threeclass}).
+    The models found about half of the Enrolled students (50\% and 55\%).
+    They also labelled 190 and 139 dropouts or graduates as Enrolled.
+    Enrolled students are hard to tell apart from either outcome, so the binary models remain our main result.
+  \item \textbf{Hyperparameter tuning with cross-validation:} Completed.
+    A grid search changed validation ROC-AUC by less than 0.002 for the selected models (Section~\ref{sec:tuning}).
+    The tuned SVM had a slightly lower test F1, so we kept the original settings.
   \item \textbf{Zero-grade indicator:} Completed, and extended.
     Checking the zero grades turned up two things.
     A grade of 0 always means no units were approved, so an indicator adds no new information.
     It only changes how linear and kernel models see the zeros.
     Also, a quarter of the zero grades belong to Course~171 students with no recorded units, which is missing data, not failure (Section~\ref{sec:dataset}).
     So we built four features instead of one: a no-units flag, a zero-approved flag for students who enrolled in units, and two rates (Section~\ref{sec:engineered}).
-    \todo{outcome, exp4 Part A.}
+    Validation ROC-AUC did not change (0.9340 vs.\ 0.9338), so the final models do not use them.
 \end{itemize}
 
 \textbf{Changes not in the plan.}
@@ -499,16 +556,21 @@ While checking when each feature becomes available, we found that units credited
 We moved them into the enrollment set (24 to 26 features), so the enrollment model better matches what is known at that point.
 The dataset documentation groups these fields with end-of-semester data, so we did not just assume we were right.
 We kept the 24-feature set and measured the difference (Section~\ref{sec:controlled}).
-\todo{Result: the 24 vs.\ 26 gap from exp1, and what it means for the choice.}
+The two fields raised test ROC-AUC by 0.006 to 0.016 for every model, but recall at the 0.50 cutoff dropped slightly.
+So the choice does not change any conclusion in this report.
 We also added group ablations (Section~\ref{sec:ablations}) and an error breakdown by subgroup (Section~\ref{sec:error}) to see which inputs and which students drive the results.
 
 \textbf{TA feedback.}
 Our TA, Yasmin, suggested looking closely at anomalies in the data and weighting the classes so the less frequent outcome counts more.
 The anomaly review led to the Course~171 finding, the zero-grade features and the feature-timing change.
 We kept class-weighted training throughout.
-\todo{Finish this sentence once Vikash settles the metrics in Section~\ref{sec:evaluation}: name the main metrics and say whether any were added since the progress report (e.g.\ PR-AUC, macro-F1 for three-class). Must match Section~\ref{sec:evaluation}.}
+We kept the progress-report metrics (ROC-AUC, recall, precision, F1 and accuracy) and added macro-F1 for the three-class task (Section~\ref{sec:evaluation}).
 
-\todo{Anything planned but dropped, with the reason (fill in once all experiments are run).}
+\textbf{What we narrowed.}
+Every planned item was completed, but three were done in a smaller form than planned.
+We tested the engineered features on the SVM only.
+The ablation removes one group at a time but does not test groups on their own.
+We also report cutoff trade-offs as counts rather than curves.
 
 % =====================================================================
 \section{Error Analysis}\label{sec:error}
@@ -518,33 +580,35 @@ We kept class-weighted training throughout.
 % What would we do next to fix them?
 % ---------------------------------------------------------------------
 % NEW SECTION. Figures copied from Student_Risk_ML/outputs/*/confusion_matrix.png
-% Supporting analysis: exp6_error_analysis.py
+% Supporting analysis: Student_Risk_ML/experiments/run_final_report.py (outputs/resultsfinal/)
 % =====================================================================
+
+\subsection{Overall Errors}
 
 We compared predictions for the same 726 test students using the enrollment logistic regression with 26 features and the semester one SVM with 30 features. Both models used the original settings. At a cutoff of 0.50, we counted missed dropouts and graduates incorrectly flagged as dropouts. We also looked at the most confident wrong predictions and checked whether errors were more common in particular groups.
 
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}@{}}
-\hline
-\textbf{Model} & \textbf{Correct graduates} & \textbf{Graduates flagged} & \textbf{Dropouts missed} & \textbf{Dropouts detected} & \textbf{Dropout precision} & \textbf{Dropout recall} \\
-\hline
-Enrollment logistic regression & 350 & 92 & 68 & 216 & 70.1\% & 76.1\% \\
-Semester one SVM & 411 & 31 & 32 & 252 & 89.0\% & 88.7\% \\
-\hline
-\end{tabular}
-\end{table*}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.49\columnwidth]{cm_enrollment.png}
+  \includegraphics[width=0.49\columnwidth]{cm_after_first_semester.png}
+  \caption{\label{fig:cm}
+    Test-set confusion matrices at a cutoff of 0.50, original settings: enrollment logistic regression (left) and after-first-semester SVM (right).
+  }
+\end{figure}
 
-Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one, 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records, the semester model’s ROC-AUC dropped by 0.217. This shows how much the model relied on that feature to rank students by risk
+Figure~\ref{fig:cm} shows both confusion matrices.
+At enrollment, the model flagged 92 graduates and missed 68 dropouts, for a dropout precision of 70.1\% and recall of 76.1\%.
+After the first semester, it flagged 31 graduates and missed 32 dropouts, for 89.0\% precision and 88.7\% recall.
+
+Both models detected 205 dropouts. The semester model alone detected 47, the enrollment model alone detected 11, and both missed 21. Of the 47 caught only after semester one, 24 passed no units. Students missed by both models had a median of six approvals. When we shuffled the number of units approved across 500 training records, the semester model’s ROC-AUC dropped by 0.217 (permutation importance from \texttt{train.py}). This shows how much the model relied on that feature to rank students by risk.
 
 At 0.50, tuning the enrollment model caught 2 more dropouts and flagged 3 more graduates. Tuning the semester model caught 1 fewer dropout and flagged 3 more graduates. Both models ranked cases slightly better after tuning but the flags at 0.50 showed mixed results.
 
 Lowering the cutoff on the original enrollment model caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff on the original model caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The drop after semester one exceeded the five percentage points allowed.
 
-\subsection*{7.2 Confident errors and subgroup patterns}
+\subsection{Confident Errors}
+
+Table~\ref{tab:confident} shows the most confident wrong predictions.
 
 \begin{table*}[t]
 \centering
@@ -556,15 +620,20 @@ Lowering the cutoff on the original enrollment model caught 14 more dropouts and
 \textbf{Model} & \textbf{Actual outcome} & \textbf{Dropout score} & \textbf{What the record showed} \\
 \hline
 Enrollment & Dropout & 0.046 & Tuition was up to date and a scholarship was recorded \\
-Enrollment & Graduate & 0.969 & Course 9853, tuition up to date, no scholarship \\
+Enrollment & Graduate & 0.969 & Course 9853 (Basic Education), tuition up to date, no scholarship \\
 Semester one & Dropout & 0.004 & Passed all 6 units, with an average grade of 13.83 \\
 Semester one & Dropout & 0.032 & Passed all 8 units, with an average grade of 12.83 \\
 Semester one & Graduate & 0.961 & Course 171, with zero enrolled units and zero evaluations recorded \\
 \hline
 \end{tabular}
+\caption{\label{tab:confident}
+  Examples of the most confident wrong predictions on the test set.
+}
 \end{table*}
 
-All 180 students with zero enrolled units and zero evaluations in both semesters were in the Animation and Multimedia Design program (course code 171). This group included 77 dropouts, 75 graduates, and 28 students who were still enrolled. The mix of outcomes suggests that the zeros could be caused by missing academic records. Among test students with this pattern, the semester model caught 13 of 14 dropouts and flagged 8 of 20 graduates. It incorrectly flagged 40.0\% of graduates in this group, compared with 5.5\% of graduates with units recorded. The feature comparison looked at overall performance so the effect of the added indicators on this group remains unknown.
+All 180 students with zero enrolled units and zero evaluations in both semesters were in the Animation and Multimedia Design program (course code 171). This group included 77 dropouts, 75 graduates, and 28 students who were still enrolled. The mix of outcomes suggests that the zeros could be caused by missing academic records. Among test students with this pattern, the semester model caught 13 of 14 dropouts and flagged 8 of 20 graduates. It incorrectly flagged 40.0\% of graduates in this group, compared with 5.5\% of graduates with units recorded. The feature comparison looked at overall performance, so the effect of the added indicators on this group remains unknown.
+
+\subsection{Errors by Subgroup}
 
 \begin{table*}[t]
 \centering
@@ -575,8 +644,8 @@ All 180 students with zero enrolled units and zero evaluations in both semesters
 \hline
 \textbf{Subgroup} & \textbf{Enrollment misses / dropouts} & \textbf{Enrollment flags / graduates} & \textbf{Semester misses / dropouts} & \textbf{Semester flags / graduates} \\
 \hline
-Gender code 0 & 43/130 & 43/308 & 19/130 & 17/308 \\
-Gender code 1 & 25/154 & 49/134 & 13/154 & 14/134 \\
+Female (code 0) & 43/130 & 43/308 & 19/130 & 17/308 \\
+Male (code 1) & 25/154 & 49/134 & 13/154 & 14/134 \\
 Age 20 or younger & 37/113 & 52/309 & 19/113 & 17/309 \\
 Age 21 to 25 & 16/55 & 18/75 & 6/55 & 7/75 \\
 Age 26 to 30 & 5/40 & 5/14 & 1/40 & 0/14 \\
@@ -588,13 +657,20 @@ Marital status code 2 & 8/42 & 7/21 & 4/42 & 3/21 \\
 Other marital status codes & 1/16 & 5/15 & 2/16 & 4/15 \\
 \hline
 \end{tabular}
+\caption{\label{tab:subgroups}
+  Test-set errors by demographic group at a cutoff of 0.50. Misses are dropouts predicted to graduate; flags are graduates predicted to drop out.
+}
 \end{table*}
 
-At enrollment, the model missed 33.1\% of dropouts in gender category 0 and 16.2\% in category 1. After semester one, these rates fell to 14.6\% and 8.4\%. The semester model also missed a larger share of dropouts aged 20 or younger than those over 30. Several nationality and marital status groups were small a single error could change their rates by alot.
+Table~\ref{tab:subgroups} breaks the errors down by group. The largest gap is by gender. At enrollment, the model missed 33.1\% of female dropouts and 16.2\% of male dropouts. It also flagged 36.6\% of male graduates as likely dropouts, compared with 14.0\% of female graduates. After semester one, the missed rates fell to 14.6\% and 8.4\%, and the flagged rates to 5.5\% and 10.4\%. So the gap shrinks once academic results are available, but it does not disappear. At enrollment, a male student who will graduate is more than twice as likely to be flagged as a female one. This is the kind of gap the Introduction warns about, and it would need to be addressed before the enrollment model was used to contact students. The semester model also missed a larger share of dropouts aged 20 or younger than those over 30. Several nationality and marital status groups were small, so a single error could change their rates by a lot.
+
+\subsection{Three-Class Errors}
 
 In the three class task, the enrollment model correctly identified 80 of 159 Enrolled students. The semester model identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated, respectively. With dates and longer follow up, we could estimate the chance of dropping out within a set period while accounting for students whose outcomes were still unknown.
 
-For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps persist and confirm that each input is available at prediction time, and choose a cutoff that fits the number of students staff can contact.
+\subsection{Future Fixes}
+
+For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps persist and confirm that each input is available at prediction time, and choose a cutoff that fits the number of students staff can contact. For the gender gap, we would check whether it comes from gender itself or from related inputs such as course and age, and compare error rates with gender removed from the inputs.
 
 
 % \section*{Limitations}
