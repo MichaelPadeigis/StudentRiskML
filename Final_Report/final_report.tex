@@ -67,7 +67,6 @@ The model is not meant for admissions decisions, and it should not be used to li
 Some of its inputs are demographic, such as age, gender, nationality and marital status.
 These describe the population the model learned from, not reasons to treat any student differently.
 Any real use would need to confirm that the model's errors are not concentrated in particular groups (Section~\ref{sec:error}), and a person, not the model, should make each decision about a student.
-\todo{(Vikash) Jack added the paragraph above on intended use. Keep it when expanding the introduction.}
 
 \todo{Expand the problem statement: state the task precisely (binary Dropout vs Graduate at two time points, plus the 3-class variant if it is run), why early prediction matters (time to intervene), and a one-paragraph preview of what this report contributes and finds.}
 
@@ -76,15 +75,15 @@ Any real use would need to confirm that the model's errors are not concentrated 
 \subsection{Related Work}\label{sec:related}
 % COPIED FROM PROGRESS REPORT: Section 2 "Related Work", all five
 % paragraphs unchanged (was its own section; now a subsection of 1).
-The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}. Since this report found that "accumulated credits" was and important factor, the first-semester units credited features were added in the enrollment model.
+The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}. Their finding that failed courses matter most early on supports our use of first-semester units approved and evaluated, which our ablation confirms is the strongest group of inputs (Section~\ref{sec:ablations}).
 
-The research paper ``Prediction of student dropout using Artificial Intelligence algorithms'' by Jairo Martínez and Dodanim Castillo found that demographic data along with academic data accurately predicts student dropout rates \citep{martínez2024}. However, the study did not use any economic data about the students or their parents \citep{martínez2024}. Their model found that using data from just the first year was sufficient and that using data from more years only found slight improvements in accuracy \citep{martínez2024}.Since this related work stated that socioeconomic data was helpful for predicting dropout rate, those features were kept.
+The research paper ``Prediction of student dropout using Artificial Intelligence algorithms'' by Jairo Martínez and Dodanim Castillo found that demographic data along with academic data accurately predicts student dropout rates \citep{martínez2024}. However, the study did not use any economic data about the students or their parents \citep{martínez2024}. Their model found that using data from just the first year was sufficient and that using data from more years only found slight improvements in accuracy \citep{martínez2024}. Since their study left out economic data, we kept the socioeconomic features to test whether they add information, and our ablation shows they are the second most useful group (Section~\ref{sec:ablations}).
 
 The research paper ``Early Prediction of Student Dropout in Higher Education using Machine Learning Models'' by Or Goren, Liron Cohen, and Amir Rubinstein used Learning Management System (LMS) data \citep{goren2024}. LMS tracks student learning activities which includes grades, submission times, forum participation, and more \citep{goren2024}. The researchers divided up their data by looking at the first 4 weeks, then the first 8 weeks, then the first exam period in semester 1, then the second exam period in semester 1 when the final semester 1 grade is available, and then finally they looked at the end of semester 2 data \citep{goren2024}. They found that AUC generally increased at later time points \citep{goren2024}. However, that also means there is less time to intervene when it seems a student may drop out \citep{goren2024}. The researchers also found that the dropout patterns changed depending on the field of study of the students \citep{goren2024}. This related work stating that it is harder to intervene when a student is doing poorly with longer waits encouraged us to try predicting dropout rates with only semester one data.
 
-The research paper ``Using Big Data to Predict Student Dropouts: Technology Affordances for Research'' by David Niemi and Elena Gitin found that declining performance was a good indicator of dropping out and having dependents, being married or in the military reduced the likelihood of dropping out \citep{niemi2012}. They found that being older, and having previous college education or having transfer credits increased risk of dropping out \citep{niemi2012}. We use this in Section 3.
+The research paper ``Using Big Data to Predict Student Dropouts: Technology Affordances for Research'' by David Niemi and Elena Gitin found that declining performance was a good indicator of dropping out and having dependents, being married or in the military reduced the likelihood of dropping out \citep{niemi2012}. They found that being older, and having previous college education or having transfer credits increased risk of dropping out \citep{niemi2012}. We use the transfer-credit finding in Section~\ref{sec:features}.
 
-The research paper ``A model for predicting dropout of higher education students'' by Anaíle Mendes Rabelo and Luis Enrique Zárate found that a high percentage of cancelled courses, fewer semesters enrolled, a low percentage of courses completed, loss of discounts and scholarships, and low GPA were among the features that correlated with higher dropout rates \citep{rabelo2025}. Unlike the previous studies, these researchers also tried to predict when a student might drop out. However, they found that these features were not useful for predicting that \citep{rabelo2025}. Since percentage of canecelled courses was an important factor in this related work's model, the first-semester units credited features were added in the enrollment model since that can measure course enrollment.
+The research paper ``A model for predicting dropout of higher education students'' by Anaíle Mendes Rabelo and Luis Enrique Zárate found that a high percentage of cancelled courses, fewer semesters enrolled, a low percentage of courses completed, loss of discounts and scholarships, and low GPA were among the features that correlated with higher dropout rates \citep{rabelo2025}. Unlike the previous studies, these researchers also tried to predict when a student might drop out. However, they found that these features were not useful for predicting that \citep{rabelo2025}. Their finding on the percentage of courses completed motivated the pass-rate feature we tested in Section~\ref{sec:engineered}.
 
 % =====================================================================
 \section{Dataset}\label{sec:dataset}
@@ -343,7 +342,7 @@ We did not train each group on its own, as we first planned.
 
 We trained four models to predict whether a student would drop out or graduate. We left out 794 students who were still enrolled because their final outcomes were unknown. We split the remaining 3,630 records into 2,904 for training and 726 for testing. We used seed 42 and kept the proportions of dropouts and graduates similar in both sets.
 
-All four models gave more weight to dropout cases because they were less common. For each categorical feature, we filled missing values with the most common category, then gave each category its own yes or no column. We filled missing values with the median and scaled the values to make their ranges comparable. We used only the training portion of each fold to learn these settings.
+All four models gave more weight to dropout cases because they were less common. For each categorical feature, we filled missing values with the most common category, then gave each category its own yes or no column. For numeric features, we filled missing values with the median and scaled the values to make their ranges comparable. We used only the training portion of each fold to learn these settings. The raw data has no missing values, so the filling steps only matter for the engineered rates in Section~\ref{sec:engineered}.
 
 \begin{table*}[t]
 \centering
@@ -356,8 +355,8 @@ All four models gave more weight to dropout cases because they were less common.
 \hline
 Logistic regression & Used L-BFGS to minimize weighted logistic loss. L2 regularization penalized large weights. We set C to 1 and allowed up to 3,000 iterations. \\
 Decision tree & Chose splits that reduced weighted Gini impurity, which measures how mixed the classes are in each group. We limited the tree to a depth of 7 and required at least 15 records per leaf. \\
-Random forest & Averaged probabilities from 200 trees. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
-Support vector machine & Used LIBSVM to find a boundary between the classes while penalizing margin violations. The RBF kernel allowed a curved boundary. We set C to 1 and gamma to scale and enabled probability estimates for the binary task. \\
+Random forest & Averaged probabilities from 200 trees, each grown by reducing weighted Gini impurity. Each tree trained on a sample drawn with replacement, considered a random set of features at each split, and required at least 5 records per leaf. \\
+Support vector machine & Used LIBSVM to minimize weighted hinge loss with an L2 penalty, which finds a boundary between the classes while penalizing margin violations. The RBF kernel allowed a curved boundary. We set C to 1 and gamma to scale and enabled probability estimates for the binary task. \\
 \hline
 \end{tabular}
 \caption{\label{tab:models}
@@ -366,7 +365,7 @@ Support vector machine & Used LIBSVM to find a boundary between the classes whil
 \end{table*}
 
 Table~\ref{tab:models} lists the models.
-We compared the models using average ROC-AUC across five validation folds within the training set and retrained the winners on the full training set. With the original settings, logistic regression led at enrollment with a validation ROC-AUC of 0.854. The SVM (0.853) and random forest (0.852) were nearly tied with it, and the decision tree trailed at 0.819. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. A simple baseline that always predicted Graduate reached 60.9\% test accuracy and detected zero dropouts. The two selected models reached 78.0\% and 91.3\% test accuracy.
+We compared the models using average ROC-AUC across five validation folds within the training set and retrained the winners on the full training set. With the original settings, logistic regression led at enrollment with a validation ROC-AUC of 0.854. The SVM (0.853) and random forest (0.852) were nearly tied with it, and the decision tree trailed at 0.819. The SVM led after semester one with 0.934, compared with 0.900 for the decision tree and 0.932 for logistic regression. We used two baselines. The majority baseline always predicted Graduate. It reached 60.9\% test accuracy and detected zero dropouts. The decision tree, the simplest trained model, served as the trained baseline. The selected models beat both at each prediction time. At enrollment, logistic regression reached a test ROC-AUC of 0.861 and F1 of 0.730, against 0.825 and 0.700 for the tree. After semester one, the SVM reached 0.956 and 0.889, against 0.912 and 0.821. The two selected models reached 78.0\% and 91.3\% test accuracy. Because we chose models on validation scores only, we kept logistic regression at enrollment even though the SVM scored higher on the test set (0.877, Table~\ref{tab:controlled}).
 
 \subsection{Controlled Comparison Across Feature Sets}\label{sec:controlled}
 
@@ -394,9 +393,7 @@ SVM & 0.867 / 0.687 / 0.716 & 0.877 / 0.676 / 0.722 & 0.956 / 0.887 / 0.889 \\
 }
 \end{table*}
 
-Adding the two registration fields raised ROC-AUC by 0.006 to 0.016, but all four models detected fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM’s validation ROC-AUC from 0.934 to 0.847.
-
-We also tested four added features. Two marked whether a student had no units recorded or had units recorded but passed none. The other two divided units passed by units enrolled and by the number of evaluations. Validation ROC-AUC changed from 0.9340 to 0.9338 and F1 from 0.8449 to 0.8440.
+Adding the two registration fields raised ROC-AUC by 0.006 to 0.016, but all four models detected fewer dropouts at the 0.50 cutoff. Adding the remaining semester fields raised ROC-AUC by 0.080 to 0.091 when we compared each model with itself. Removing all first semester fields dropped the SVM’s validation ROC-AUC from 0.934 to 0.847 (Table~\ref{tab:ablation}). The four engineered features in Section~\ref{sec:engineered} left it unchanged (0.9340 to 0.9338).
 
 \subsection{Hyperparameter Tuning}\label{sec:tuning}
 
@@ -420,7 +417,7 @@ Semester one SVM, C = 10 and gamma = 0.01 & 0.9340 to 0.9345 & 0.9564 to 0.9578 
 }
 \end{table*}
 
-The same two model types came out on top (Table~\ref{tab:tuning}). Tuning improved ROC-AUC only slightly, and the tuned SVM had a lower test F1 at the 0.50 cutoff. So we use the original settings for the main error analysis in Section~\ref{sec:error} and compare the tuned results there.
+The same two model types came out on top (Table~\ref{tab:tuning}). Tuning raised validation ROC-AUC by less than 0.002, too little to matter, so we keep the original settings for the main error analysis in Section~\ref{sec:error}. The test results agree: the tuned SVM's F1 at the 0.50 cutoff was slightly lower.
 
 \subsection{Decision Threshold}\label{sec:threshold}
 
@@ -486,7 +483,7 @@ Dropout was the positive class. ROC-AUC measures how well the models rank dropou
   }
 \end{table*}
 
-The progress report metrics remained useful together. The majority baseline reached 60.9\% accuracy while missing all 284 dropouts, and ROC-AUC alone could not show how many students would be flagged at 0.50. Tuning improved ranking slightly, with mixed results at that cutoff. Section~\ref{sec:error} uses the original settings for the main comparison.
+The progress-report metrics were adequate only when read together. Accuracy alone was misleading, since the majority baseline reached 60.9\% while missing all 284 dropouts. ROC-AUC and the cutoff-based metrics also disagreed twice. Tuning raised the SVM's ROC-AUC but lowered its F1, and adding the two registration fields raised ROC-AUC but lowered recall for every model. ROC-AUC measures ranking, while a school acts on the students flagged at one cutoff, so we report both. Dropouts make up 39\% of the test set, so ROC-AUC is not distorted by a rare positive class, and we did not add PR-AUC. The overall metrics did miss two things. The cutoff chosen on validation folds lost more precision on the test set than planned, and overall error rates hid the gender gap in Section~\ref{sec:error}. So we added counts of students flagged and error rates by subgroup.
 
 For the three-class task, we added macro F1 to give each class equal weight. Test macro F1 was 0.560 at enrollment and 0.662 after semester one. Enrolled recall was 50.3\% and 55.3\%, respectively.
 
@@ -531,7 +528,7 @@ We made these two items our top priorities.
     Enrolled students are hard to tell apart from either outcome, so the binary models remain our main result.
   \item \textbf{Hyperparameter tuning with cross-validation:} Completed.
     A grid search changed validation ROC-AUC by less than 0.002 for the selected models (Section~\ref{sec:tuning}).
-    The tuned SVM had a slightly lower test F1, so we kept the original settings.
+    That gain was too small to matter, so we kept the original settings.
   \item \textbf{Zero-grade indicator:} Completed, and extended.
     Checking the zero grades turned up two things.
     A grade of 0 always means no units were approved, so an indicator adds no new information.
@@ -569,7 +566,7 @@ We also report cutoff trade-offs as counts rather than curves.
 % What is the model good/bad at? How do models differ? Error patterns?
 % What would we do next to fix them?
 % ---------------------------------------------------------------------
-% NEW SECTION. Figures copied from Student_Risk_ML/outputs/*/confusion_matrix.png
+% NEW SECTION. Figure 1 from outputs/experiments/exp2_hyperparameter_tuning/*_fixed_confusion_matrix.png
 % Supporting analysis: Student_Risk_ML/experiments/run_final_report.py (outputs/resultsfinal/)
 % =====================================================================
 
@@ -594,7 +591,7 @@ Both models detected 205 dropouts. The semester model alone detected 47, the enr
 
 At 0.50, tuning the enrollment model caught 2 more dropouts and flagged 3 more graduates. Tuning the semester model caught 1 fewer dropout and flagged 3 more graduates. Both models ranked cases slightly better after tuning but the flags at 0.50 showed mixed results.
 
-Lowering the cutoff on the original enrollment model caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff on the original model caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The drop after semester one exceeded the five percentage points allowed.
+Lowering the cutoff on the original enrollment model caught 14 more dropouts and flagged 30 more graduates, bringing test precision down to 65.3\%. After semester one lowering the cutoff on the original model caught 7 more dropouts and flagged 28 more graduates, bringing precision down to 81.4\%. The enrollment drop stayed within the five percentage points allowed on the validation folds, but the drop after semester one (7.6 points) exceeded it.
 
 \subsection{Confident Errors}
 
@@ -656,7 +653,7 @@ Table~\ref{tab:subgroups} breaks the errors down by group. The largest gap is by
 
 \subsection{Three-Class Errors}
 
-In the three class task, the enrollment model correctly identified 80 of 159 Enrolled students. The semester model identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated, respectively. With dates and longer follow up, we could estimate the chance of dropping out within a set period while accounting for students whose outcomes were still unknown.
+In the three class task, the enrollment SVM correctly identified 80 of 159 Enrolled students, and the semester random forest identified 88 of 159. They also predicted Enrolled for 190 and 139 students who dropped out or graduated, respectively. With dates and longer follow up, we could estimate the chance of dropping out within a set period while accounting for students whose outcomes were still unknown.
 
 \subsection{Future Fixes}
 
