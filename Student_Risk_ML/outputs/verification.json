@@ -7,7 +7,7 @@
     },
     "unit_tests": {
       "passed": true,
-      "output": "test_model (test_pipeline.TestPipeline.test_model) ... ok\ntest_real_file (test_pipeline.TestPipeline.test_real_file) ... ok\ntest_risk_levels (test_pipeline.TestPipeline.test_risk_levels) ... ok\ntest_timing (test_pipeline.TestPipeline.test_timing) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.080s\n\nOK\n"
+      "output": "test_enrollment_keeps_registration_fields (test_pipeline.TestPipeline.test_enrollment_keeps_registration_fields) ... ok\ntest_model (test_pipeline.TestPipeline.test_model) ... ok\ntest_real_file (test_pipeline.TestPipeline.test_real_file) ... ok\ntest_risk_levels (test_pipeline.TestPipeline.test_risk_levels) ... ok\ntest_timing (test_pipeline.TestPipeline.test_timing) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.122s\n\nOK\n"
     },
     "dashboard_execution": {
       "passed": true,
@@ -26,8 +26,8 @@
     "enrollment": {
       "passed": true,
       "test_rows": 726,
-      "roc_auc": 0.8549088649544325,
-      "accuracy": 0.7644628099173554,
+      "roc_auc": 0.8609871901089796,
+      "accuracy": 0.7796143250688705,
       "model": "logistic_regression"
     },
     "after_first_semester": {
