@@ -1,0 +1,9 @@
+timing,model,selected,cv_macro_f1,test_macro_f1,train_rows,test_rows
+enrollment,logistic_regression,False,0.5745787148445373,,3539,885
+enrollment,decision_tree,False,0.5169688939050421,,3539,885
+enrollment,random_forest,False,0.5772512758255848,,3539,885
+enrollment,svm,True,0.5836111680426747,0.5603524075796922,3539,885
+after_first_semester,logistic_regression,False,0.6766952819483628,,3539,885
+after_first_semester,decision_tree,False,0.625020079440924,,3539,885
+after_first_semester,random_forest,True,0.678963804456203,0.6623432537413897,3539,885
+after_first_semester,svm,False,0.6726112569636757,,3539,885
