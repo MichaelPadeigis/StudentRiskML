@@ -15,23 +15,6 @@
 
 \graphicspath{{figures/}}
 
-% =====================================================================
-% DRAFT NOTES
-%   \todo{...}     red   - work still to do (rubric prompts live here)
-%   \copynote{...} blue  - says what was carried over from the progress report
-% Set \draftnotesfalse before submitting: every note disappears from the
-% PDF. Then search this file for "\todo" to make sure none are left.
-% =====================================================================
-\newif\ifdraftnotes
-\draftnotestrue
-\ifdraftnotes
-  \newcommand{\todo}[1]{{\color{red}\textbf{[TODO:} #1\textbf{]}}}
-  \newcommand{\copynote}[1]{{\color{blue}\textit{[COPIED: #1]}}}
-\else
-  \newcommand{\todo}[1]{}
-  \newcommand{\copynote}[1]{}
-\fi
-
 \title{Group 13 Final Report:\\Student Dropout Prediction}
 
 \author{Jack Easton, Vikash Sasikumar, Michael Padeigis \\
@@ -67,7 +50,6 @@ The research paper ``A model for predicting dropout of higher education students
 We did not add new studies after the progress report, but two findings from these papers changed our direction.
 Niemi and Gitin's finding that transfer credit raises dropout risk led us to treat units credited as an early signal and move it into the enrollment feature set (Section~\ref{sec:features}).
 Goren et al.'s finding that dropout patterns differ by field of study led us to break errors down by program, including the Course~171 students whose records are missing (Sections~\ref{sec:dataset} and~\ref{sec:error}).
-\todo{(Vikash) Confirm this answers the instructions' question accurately: were any of these papers, or others, read after the progress report?}
 
 \section{Dataset}\label{sec:dataset}
 
@@ -578,13 +560,11 @@ For Course 171, we would confirm what the zeros mean and test whether using the 
 
 \section*{Team Contributions}
 
-\todo{At least one sentence per member covering the WHOLE project (progress-report work plus final-report work). Do not write "all members contributed equally".}
-
 Jack set up the LaTeX report and planned the structure of the final report against the project instructions.
 He explored and preprocessed the dataset, found the Course~171 missing-data issue and the feature-timing question, and defined the engineered features and the three-class split.
 He wrote the Dataset, Features and Inputs, and Progress sections, as well as the progress report's Feedback and Plans section, reviewed citations, and reviewed the full report.
 
-Vikash wrote and updated the Introduction, Related Work, and Evaluation sections. He also did some worked on the ML pipeline and proofread the final report. 
+Vikash wrote and updated the Introduction, Related Work, and Evaluation sections. He also worked on the ML pipeline and proofread the final report.
 
 Michael built the machine learning pipeline, trained and tuned the models, updated the dashboard outputs, and wrote the Implementation and Error Analysis sections of the final report.
 
