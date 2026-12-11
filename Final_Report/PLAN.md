@@ -54,7 +54,7 @@ All results come from two scripts in [`Student_Risk_ML/experiments/`](../Student
 - <span style="color:blue">**[COPIED: ...]**</span> (blue, `\copynote{}`): this text came from the progress report, and the note says which section. Each copied section also has a `% COPIED FROM PROGRESS REPORT` comment block in the source.
 - <span style="color:red">**[TODO: ...]**</span> (red, `\todo{}`): work still to do. Most TODOs restate the rubric questions for that section.
 - Each section starts with a `% RUBRIC (x%)` comment that restates what the instructions require.
-- **Before submitting:** change `\draftnotestrue` to `\draftnotesfalse` near the top of `final_report.tex`, then search for `\todo` to be sure none are left.
+- **Before submitting:** delete every `\todo{...}` and the draft-notes block (`\newif\ifdraftnotes` … `\fi`) from `final_report.tex`. Don't just switch them off.
 
 ## Build
 
@@ -67,7 +67,7 @@ The compiled PDF is gitignored. Put new figures in `Final_Report/figures/` and i
 
 ## Submission checklist
 
-- [ ] All `\todo` removed and `\draftnotesfalse` set
+- [ ] All `\todo` and the draft-notes block deleted from `final_report.tex`
 - [ ] At least 6 pages of text, not counting figures and tables
 - [ ] At least 7 references, at least 5 of them published studies, every one cited in the text
 - [ ] Majority baseline and at least one trained baseline reported; our model beats them, or we explain why not

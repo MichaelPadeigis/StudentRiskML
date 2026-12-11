@@ -2,7 +2,7 @@
 
 Every experiment reuses train.py so that the split, preprocessing and seed
 match the progress report exactly. Do not create a new split anywhere else,
-or the results stop being comparable with Table 2 of the report.
+or the results stop being comparable with the report's tables.
 
 Run experiments from the Student_Risk_ML folder, e.g.
     .venv\\Scripts\\python.exe experiments\\run_final_report.py
@@ -50,8 +50,7 @@ def save_json(path, obj):
 
 
 # ---------------------------------------------------------------------------
-# Data helpers for run_final_report.py (moved here from the exp1/exp4/exp5
-# stubs on 2026-12-10; behaviour unchanged).
+# Data helpers used by run_final_report.py.
 # ---------------------------------------------------------------------------
 BINARY_LABELS = {1: 'dropout', 0: 'graduate'}
 
@@ -92,7 +91,7 @@ def add_engineered(X):
 
 
 def load_three_class(timing):
-    """Binary split unchanged + Enrolled students split 80/20 separately (see docstring)."""
+    """Three-class split: the binary split is kept, and the Enrolled students are split 80/20 on their own."""
     X_train, X_test, y_train, y_test = load_split(timing)
     df = read_dataset(DATA)
     enrolled = df.loc[df['Target'] == 'enrolled', X_train.columns].apply(pd.to_numeric, errors='coerce')

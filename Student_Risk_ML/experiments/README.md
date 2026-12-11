@@ -14,5 +14,3 @@ Run them from the `Student_Risk_ML` folder:
 .\.venv\Scripts\python.exe experiments\run_final_report.py
 .\.venv\Scripts\python.exe experiments\exp2_hyperparameter_tuning.py
 ```
-
-The earlier `exp1`, `exp3`–`exp6` stubs were folded into `run_final_report.py` and `common.py` on Dec 10.

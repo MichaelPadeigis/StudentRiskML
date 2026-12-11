@@ -1,11 +1,12 @@
 """Build the A2L submission zip for the Group 13 final report.
 
 Usage (from the repo root):
-    python make_submission.py            # final build: refuses if draft notes or TODOs remain
+    python make_submission.py            # final build: refuses if TODOs or the draft-notes block remain
     python make_submission.py --draft    # test run: builds anyway and lists what is still open
 
 What it does:
-  1. Checks the report: \\draftnotesfalse must be set and no \\todo{...} may remain.
+  1. Checks the report: no \\todo{...} may remain, and the draft-notes block
+     (\\newif\\ifdraftnotes ... \\fi) must be deleted, not just switched off.
   2. Compiles Final_Report/final_report.pdf with latexmk.
   3. Zips the compiled PDF plus every git-tracked file in Student_Risk_ML/ (code,
      data/data.csv, outputs/) and Final_Report/ (LaTeX sources, figures).
@@ -44,8 +45,8 @@ def check_report():
     """Return a list of problems that block a final submission."""
     text = TEX.read_text(encoding='utf-8')
     problems = []
-    if re.search(r'^\\draftnotestrue', text, re.MULTILINE):
-        problems.append('\\draftnotestrue is still set (change it to \\draftnotesfalse)')
+    if '\\ifdraftnotes' in text or '\\copynote' in text:
+        problems.append('draft-notes block (\\newif\\ifdraftnotes ... \\fi) is still in the file; delete it')
     in_body = False
     for number, line in enumerate(text.splitlines(), start=1):
         in_body = in_body or '\\begin{document}' in line

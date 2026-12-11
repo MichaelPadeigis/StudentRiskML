@@ -40,28 +40,12 @@
 \begin{document}
 \maketitle
 
-% \begin{abstract}
-% \todo{Optional abstract, 4--6 sentences: task, data, best model, headline number, main error finding.}
-% \end{abstract}
-
-% =====================================================================
 \section{Introduction}\label{sec:intro}
-% RUBRIC item 1 (10%): Introduction = motivation + problem description AND
-% previous work, so Related Work is a subsection here, not its own section.
-% At least 7 references (at least 5 published studies), integrated into the
-% discussion rather than listed. Also answer: did related work change our
-% direction after the progress report?
-% =====================================================================
 
 \subsection{Motivation and Problem}\label{sec:motivation}
-% COPIED FROM PROGRESS REPORT: Section 1 "Introduction". EDITED (final):
-% "Studies have shown" -> "Recent reporting has raised the concern", because
-% hogenboom2026 is an online article, not a study.
-\copynote{Progress Report \S1 Introduction; second sentence reworded because the source is an article, not a study.}
 
 As AI use in education grows, so does concern about its effects on students. Recent reporting has raised the concern that by cognitively offloading their thinking and outsourcing their work, students may erode their mental abilities, with significant reductions in brain activity \citep{hogenboom2026}. But machine learning can also support students. By using student information available at enrollment and after the first semester to predict dropout versus graduation, machine learning can help identify students who may benefit from academic support.
 
-% ADDED (final, Dec 10, Jack): intended use and limits.
 Our goal is to flag students who may need extra support early enough to offer it.
 The model is not meant for admissions decisions, and it should not be used to limit a student's access to programs, funding or services.
 Some of its inputs are demographic, such as age, gender, nationality and marital status.
@@ -69,8 +53,6 @@ These describe the population the model learned from, not reasons to treat any s
 Any real use would need to confirm that the model's errors are not concentrated in particular groups (Section~\ref{sec:error}), and a person, not the model, should make each decision about a student.
 
 \subsection{Related Work}\label{sec:related}
-% COPIED FROM PROGRESS REPORT: Section 2 "Related Work", all five
-% paragraphs unchanged (was its own section; now a subsection of 1).
 The research paper ``Predicting student dropouts with machine learning: An empirical study in Finnish higher education'' by Matti Vaarma and Hongxiu Li found the features ``accumulated credits'', the ``number of failed courses'', and ``Moodle activity count'' to be the most important features \citep{vaarma2024}. They found that up until 20 months, ``number of failed courses'' was the most important feature then afterward ``accumulated credits'' became the most important feature \citep{vaarma2024}. Then the study found that after 41 months, the reliability of all the features fluctuates \citep{vaarma2024}. These fluctuations happen in time intervals shorter than a semester \citep{vaarma2024}. They found that GPA and gender had little importance \citep{vaarma2024}. Their finding that failed courses matter most early on supports our use of first-semester units approved and evaluated, which our ablation confirms is the strongest group of inputs (Section~\ref{sec:ablations}).
 
 The research paper ``Prediction of student dropout using Artificial Intelligence algorithms'' by Jairo Martínez and Dodanim Castillo found that demographic data along with academic data accurately predicts student dropout rates \citep{martínez2024}. However, the study did not use any economic data about the students or their parents. Their model found that using data from just the first year was sufficient and that using data from more years only found slight improvements in accuracy. Since their study left out economic data, we kept the socioeconomic features to test whether they add information, and our ablation shows they are the second most useful group (Section~\ref{sec:ablations}).
@@ -87,20 +69,7 @@ Niemi and Gitin's finding that transfer credit raises dropout risk led us to tre
 Goren et al.'s finding that dropout patterns differ by field of study led us to break errors down by program, including the Course~171 students whose records are missing (Sections~\ref{sec:dataset} and~\ref{sec:error}).
 \todo{(Vikash) Confirm this answers the instructions' question accurately: were any of these papers, or others, read after the progress report?}
 
-% =====================================================================
 \section{Dataset}\label{sec:dataset}
-% RUBRIC (5%): dataset properties and preprocessing. If the dataset changed
-% since the progress report, describe the change in its own subsection.
-% ---------------------------------------------------------------------
-% BASED ON PROGRESS REPORT: Section 3 "Dataset". REWRITTEN (final, Dec 10)
-% in Jack's progress-report style. Properties unchanged. Source: wording
-% fixed after the citation check ("donated" and "integer-encoded" were not
-% in the sources). Table 1 group "Enrollment" renamed "Admission". Notable
-% Characteristics: zero-grade bullet revised + new Course 171 bullet.
-% Preprocessing: empty columns, Enrolled exclusion scoped to binary, Course
-% 171 kept. NEW: 2.5 "Changes Since the Progress Report".
-% =====================================================================
-\copynote{Progress Report \S3 Dataset. Properties unchanged; Source, Table~\ref{tab:feature-groups}, Notable Characteristics and Preprocessing edited; \S2.5 new.}
 
 \subsection{Source}
 
@@ -192,7 +161,6 @@ The data file (\texttt{data.csv}, about 0.8\,MB) is included in our submission.
 
 \subsection{Changes Since the Progress Report}\label{sec:data-changes}
 
-% NEW (final). Decisions made 2026-12-10; see Final_Report/PLAN.md "Decisions".
 The binary dataset (3,630 students) and its train/test split are the same as in the progress report.
 We made three changes on top of it.
 
@@ -215,18 +183,7 @@ They did not improve the model, so the final models do not use them.
 No rows in the binary dataset were added, removed or relabelled.
 The only new rows are the Enrolled students in the three-class version.
 
-% =====================================================================
 \section{Features and Inputs}\label{sec:features}
-% RUBRIC (5%): model inputs, feature engineering and why, feature
-% selection/augmentation, and how features were VARIED across experiments.
-% ---------------------------------------------------------------------
-% BASED ON PROGRESS REPORT: Section 4 "Features". REWRITTEN (final, Dec 10)
-% in Jack's progress-report style: feature counts changed 24 -> 26 for
-% enrollment, with the 24 vs 26 test. Paragraph 3 (encoding) kept from the
-% progress report, last sentence added. NEW: 3.1 engineered features (4,
-% incl. the Course 171 flag), 3.2 ablation design.
-% =====================================================================
-\copynote{Progress Report \S4 Features, paragraph 3 kept; the rest rewritten for the new enrollment feature set.}
 
 We predict dropout at two points in time.
 An earlier prediction leaves more time to help a student, but a later one is more accurate.
@@ -328,17 +285,7 @@ So the model's ranking depends very little on age, gender, nationality or marita
 This does not mean its errors are spread evenly across those groups, which we check in Section~\ref{sec:error}.
 We did not train each group on its own, as we first planned.
 
-% =====================================================================
 \section{Implementation}\label{sec:implementation}
-% RUBRIC (20%): several models/versions; simple baseline (majority) plus at
-% least one trained baseline that we beat (or explain why not); loss
-% function; optimisation technique; ablations for complex models.
-% ---------------------------------------------------------------------
-% COPIED FROM PROGRESS REPORT: Section 5 "Implementation" (4 paragraphs).
-% EDITED (final): paragraph 1 feature counts updated (24 -> 26 enrollment;
-% "six" -> "four" first-semester measures). NEW: hyperparameter tuning,
-% controlled comparison, threshold tuning, three-class model.
-% =====================================================================
 
 \subsection{Models and Baselines}
 
@@ -427,18 +374,7 @@ For the models with original settings we used predictions from the validation fo
 
 We also tested whether the models could predict Enrolled as a third outcome. We kept the original split and divided the Enrolled records separately, giving us 3,539 training records and 885 test records. We kept the same preprocessing and balanced class weights. We selected models by macro F1, which gives each outcome equal weight. The enrollment SVM scored 0.560 on the test set, and the semester one random forest scored 0.662.
 
-
-% =====================================================================
 \section{Evaluation}\label{sec:evaluation}
-% RUBRIC (15%): evaluation strategy; train/val/test split SIZES and LABEL
-% DISTRIBUTIONS; cross-validation; metrics; were the progress-report
-% metrics adequate?
-% ---------------------------------------------------------------------
-% COPIED FROM PROGRESS REPORT: Section 6 "Results and Evaluation", the
-% split and protocol paragraphs, plus the existing numbers (moved into
-% Table 2). NEW: split table, metrics-adequacy discussion, new results.
-% =====================================================================
-\copynote{Progress Report \S6 Results and Evaluation; rewritten with the final results.}
 
 We used a stratified 80/20 split with seed 42. For both prediction times, we compared models and settings by mean ROC-AUC across five stratified training folds. We refit the selected models on the full training set and scored them on the held-out test set. The three-class experiment kept the binary split and divided the Enrolled records separately.
 
@@ -487,17 +423,7 @@ The progress-report metrics were adequate only when read together. Accuracy alon
 
 For the three-class task, we added macro F1 to give each class equal weight. Test macro F1 was 0.560 at enrollment and 0.662 after semester one. Enrolled recall was 50.3\% and 55.3\%, respectively.
 
-
-% =====================================================================
 \section{Progress}\label{sec:progress}
-% RUBRIC (10%): reflect on the progress-report plan. Did we follow
-% through? Did the plan change? Why?
-% ---------------------------------------------------------------------
-% NEW SECTION. REWRITTEN (Dec 10) in Jack's progress-report style. The five
-% items below are the plan from Progress Report Section 7 "Feedback and
-% Plans" (that section is removed in the final), reordered so the two the
-% grader prioritized come first.
-% =====================================================================
 
 In the progress report we planned five follow-up steps.
 This section goes through what happened to each one.
@@ -559,16 +485,7 @@ We tested the engineered features on the SVM only.
 The ablation removes one group at a time but does not test groups on their own.
 We also report cutoff trade-offs as counts rather than curves.
 
-% =====================================================================
 \section{Error Analysis}\label{sec:error}
-% RUBRIC (20%, the largest single section): systematic error examination
-% with figures/stats/examples (confusion matrices, high-error test cases).
-% What is the model good/bad at? How do models differ? Error patterns?
-% What would we do next to fix them?
-% ---------------------------------------------------------------------
-% NEW SECTION. Figure 1 from outputs/experiments/exp2_hyperparameter_tuning/*_fixed_confusion_matrix.png
-% Supporting analysis: Student_Risk_ML/experiments/run_final_report.py (outputs/resultsfinal/)
-% =====================================================================
 
 \subsection{Overall Errors}
 
@@ -659,26 +576,10 @@ In the three class task, the enrollment SVM correctly identified 80 of 159 Enrol
 
 For Course 171, we would confirm what the zeros mean and test whether using the enrollment model when semester records are missing reduces false flags. For students who left despite passing their courses, we would test whether dated attendance or assignment submissions help catch more cases. We would also check a later cohort to see whether the subgroup gaps persist and to confirm that each input is available at prediction time. In practice, the cutoff should be set by how many students staff can contact. For the gender gap, we would check whether it comes from gender itself or from related inputs such as course and age, and compare error rates with gender removed from the inputs.
 
-
-% \section*{Limitations}
-% \todo{Optional: single institution, cohort effects, fairness of demographic features, observational target.}
-
-% =====================================================================
 \section*{Team Contributions}
-% RUBRIC (5%): at least one sentence per member; do NOT write "all members
-% contributed equally".
-% ---------------------------------------------------------------------
-% PROGRESS REPORT VERSION (for reference only; rewrite for the final):
-%   Vikash: Introduction, cited 5 previous works, Features section, ML pipeline.
-%   Michael: developed ML pipeline, trained and evaluated models, wrote
-%            Implementation and Results and Evaluation.
-%   Jack: LaTeX setup, explored/preprocessed dataset, wrote Dataset and
-%         Feedback and Plans, helped with ML pipeline, reviewed report.
-% =====================================================================
 
 \todo{At least one sentence per member covering the WHOLE project (progress-report work plus final-report work). Do not write "all members contributed equally".}
 
-% DRAFT (Dec 10) for Jack to review.
 Jack set up the LaTeX report and planned the structure of the final report against the project instructions.
 He explored and preprocessed the dataset, found the Course~171 missing-data issue and the feature-timing question, and defined the engineered features and the three-class split.
 He wrote the Dataset, Features and Inputs, and Progress sections, as well as the progress report's Feedback and Plans section, reviewed citations, and reviewed the full report.
